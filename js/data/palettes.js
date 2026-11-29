@@ -100,6 +100,16 @@ Game.Data.Looks.nakagawa_v = {
       n: '#7a2430', N: '#ecd2d4', x: '#2a2018', X: '#140e0a', xh: '#6a5444', f: '#6a4a3a' })
   ]
 };
+// 新デザインのシート。1P・2Pで共用し、画像が読み込めないときは nakagawa_v で補う。
+Game.Data.Looks.nakagawa_design = {
+  style: 'sheet', sheet: 'nakagawa_design_sheet', fallback: 'nakagawa_v', palettes: Game.Data.Looks.nakagawa_v.palettes,
+  portrait: {
+    image: 'assets/nakagawa_design_portrait.png',
+    bust: [244, 0, 584, 720],
+    face: [409, 4, 308, 445]
+  }
+};
+
 // ---- 写真に寄せた手描き調(2026-11-20):nakagawa_v と同じ作り方で、残りの8人 ----
 // 共通:手足をひとつながりに(limb)・陰影をやわらげる(soften)・輪郭を体の色になじませる(outline)・肩のぼかし(shoulderSoft)・奥の腕を後ろへ(armBehind)
 const VEC_SOFT = { limb: 0.5, soften: 0.6, outline: { dark: 0.55, fade: 0.5 }, shoulderSoft: 1, armBehind: true, mouthFit: true };
