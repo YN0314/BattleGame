@@ -151,14 +151,7 @@ Game.Data.Looks.imai_v = vecLook(
   ]);
 
 // imai_a:スーツ姿。1Pと2Pで同じシートを使い、画像が読み込めないときは imai_v で補う
-Game.Data.Looks.imai_a = {
-  style: 'sheet', sheet: 'imai_a_sheet', fallback: 'imai_v', palettes: Game.Data.Looks.imai_v.palettes,
-  portrait: {
-    image: 'assets/imai_a_portrait.png',
-    bust: [262, 176, 556, 712],
-    face: [394, 186, 300, 433]
-  }
-};
+Game.Data.Looks.imai_a = { style: 'sheet', sheet: 'imai_a_sheet', fallback: 'imai_v', palettes: Game.Data.Looks.imai_v.palettes };
 
 // ishii:短く刈った髪(グレーがかった黒、側頭部は刈り上げ)、細い目、落ち着いた表情、あごにうっすら無精ひげ。青と白の細かいプリントの半袖シャツ(襟元を開ける)、カーキの九分丈パンツと濃い色のソックス
 Game.Data.Looks.ishii_v = vecLook(
