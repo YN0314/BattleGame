@@ -1,19 +1,55 @@
 // キャラクターの顔・上半身の絵(選択画面とVS画面で使う)。
-// ゲーム中の立ち絵(待機ポーズ)を切り出して拡大する。専用の絵を用意しなくても、キャラを足せばそのまま出る。
+// 専用の立ち絵があればその画像を使い、それ以外は対戦中の待機ポーズを切り出す。
 (function () {
   'use strict';
 
+  const images = new Map();
+
+  function preload() {
+    const sources = new Set(Object.values(Game.Data.Looks).flatMap(function (look) {
+      return look.portrait ? [look.portrait.image] : [];
+    }));
+    return Promise.all(Array.from(sources, function (src) {
+      return new Promise(function (resolve) {
+        const image = new Image();
+        image.onload = function () { images.set(src, image); resolve(); };
+        image.onerror = function () { resolve(); };
+        image.src = src;
+      });
+    }));
+  }
+
+  function drawPortrait(ctx, look, part, x, y, w, h, flip) {
+    const portrait = look && look.portrait;
+    const image = portrait && images.get(portrait.image);
+    const crop = portrait && portrait[part];
+    if (!image || !crop) return false;
+
+    const [sx, sy, sw, sh] = crop;
+    const scale = Math.min(w / sw, h / sh);
+    const dw = sw * scale, dh = sh * scale;
+    ctx.save();
+    ctx.translate(x + w / 2, y + h - dh);
+    if (flip) ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, sx, sy, sw, sh, -dw / 2, 0, dw, dh);
+    ctx.restore();
+    return true;
+  }
+
   function res() { return Math.max(1, Math.round(Game.Config.display.pixelScale || 1)); }
 
-  // id のキャラの待機ポーズ(画像)。palette は 0:1P色 / 1:2P色
-  function sprite(id, palette) {
-    const ch = Game.Logic.Character.get(id);
+  // 対戦中の待機ポーズ。palette は 0:1P色 / 1:2P色。
+  function sprite(ch, palette) {
     return Game.Data.Sprites.get('idle', 0, palette || 0, ch.sprite);
   }
 
   // 箱 (x,y,w,h) の中に、絵の上から frac(0〜1)の部分を収まるように描く(下端をそろえる)。flip で左右反転
   function draw(ctx, id, palette, x, y, w, h, frac, flip) {
-    const img = sprite(id, palette);
+    const ch = Game.Logic.Character.get(id);
+    if (drawPortrait(ctx, Game.Data.Looks[ch.sprite], 'bust', x, y, w, h, flip)) return;
+    const img = sprite(ch, palette);
     if (!img) return;
     if (img.face) {                                         // 顔の位置があるシート絵:頭から腰までを切り出して、箱いっぱいに描く
       const ox = img.originX, oy = img.originY, fs = img.face[2];
@@ -60,11 +96,13 @@
   }
 
   Game.Render.Portrait = {
+    preload: preload,
     bust: function (ctx, id, palette, x, y, w, h, flip) { draw(ctx, id, palette, x, y, w, h, 0.62, flip); },   // 上半身
     // 顔:頭の関節の位置を中心に切り出す(絵の大きさや余白が違うキャラでも、顔が真ん中に来る)
     face: function (ctx, id, palette, x, y, w, h) {
       const ch = Game.Logic.Character.get(id), S = Game.Data.Sprites, look = Game.Data.Looks[ch.sprite];
-      const img = sprite(id, palette);
+      if (drawPortrait(ctx, look, 'face', x, y, w, h, false)) return;
+      const img = sprite(ch, palette);
       if (!img) return;
       if (!look || look.style === 'sheet' || !S.joints) { sheetFace(ctx, img, x, y, w, h); return; }
       const R = res(), J = S.joints('idle', 0);

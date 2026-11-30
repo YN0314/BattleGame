@@ -35,7 +35,7 @@ Game.Config.characters = {
   nakagawa: {
     name: 'NAKAGAWA',
     stage: 'karaoke', tag: 'OFFICE',
-    sprite: 'nakagawa_v',
+    sprite: 'nakagawa_design',
     body: { walkSpeed: 1.35, jumpVelocity: -6.6 },
     normals: {
       standPunch: 'standPunch', standKick: 'standKick',
