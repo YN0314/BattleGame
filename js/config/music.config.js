@@ -2,7 +2,9 @@
 //   enabled : false にすると BGM なし
 //   volume  : BGM 全体の音量(0〜1)。効果音の master(sound.config.js)とは別に持つ。M キーで効果音といっしょに消音できる
 //   mix     : パートごとの音量
-//   songs   : 曲。sections を順に演奏し、loop: true の区間から最後まで繰り返す
+//   songs   : 曲。sections を順に演奏し、loop: true の区間から最後まで繰り返す(曲そのものは music.songs.js にもある)
+//   scenes / stageSongs / jingles : どの場面でどの曲を流すか(タイトル・選択画面 / ステージごとの対戦曲 / VS・勝ち・負け・引き分けの短い曲)
+//   曲ごとの調整 : gain(曲全体の大きさの倍率)・inst(音色の一部を差し替え)・mix(パートの音量を差し替え)・once(1回だけ鳴らす短い曲)
 //
 // 楽譜の書き方(1小節 = 16ステップ = 16分音符16個。4/4拍子):
 //   メロディ(melody) … 小節ごとの文字列。'A4:2 C5:2 E5:4 r:8' のように「音名:長さ(ステップ数)」を空白で区切る。
@@ -87,16 +89,22 @@
         drive:  '1-1-1-1-1-1-1-1-',
         syncop: '1--1--1-1--1--8-',
         octave: '1-8-1-8-1-8-1-8-',
-        half:   '1-------1-------'
+        half:   '1-------1-------',
+        funk:   '1..1..1-..1.1-8.',      // ファンク(ねばるベース)
+        walk:   '1---3---5---3---',      // ウォーキングベース(4分音符)
+        off:    '..1-..1-..1-..1-',      // 裏拍(4つ打ちの上で鳴らす)
+        hold:   '1---------------'       // 1小節のばす(曲の終わり)
       },
       stab: {
         off:     { inst: 'stab', p: '................' },
         offbeat: { inst: 'stab', p: '..x-..x-..x-..x-' },
         push:    { inst: 'stab', p: 'x--x--x---x-x---' },
-        pad:     { inst: 'pad',  p: 'x---------------' }
+        pad:     { inst: 'pad',  p: 'x---------------' },
+        comp:    { inst: 'stab', p: '.x-..x-...x--...' }       // ジャズ風の歯切れのよい伴奏
       },
       arp: {
-        up: '1358531358531358'
+        up: '1358531358531358',
+        down: '8531853185318531'
       },
       drums: {
         hats:   { k: 'x...............', h: 'x.x.x.x.x.x.x.x.' },
@@ -105,9 +113,30 @@
         fill:   { k: 'x.....x.x.......', s: '....x.......xxxx', h: 'X.x.x.x.........', t1: '..........x.....', t2: '........x.......' },
         half:   { k: 'x.....x.........', s: '........x.......', h: 'x.x.x.x.x.x.x.x.' },
         buildA: { k: 'x...x...x...x...', s: 'g.g.g.g.x.x.X.X.', h: 'x.x.x.x.x.x.x.x.' },
-        buildB: { k: 'x...x...x...x...', s: 'ggggxxxxxxxxXXXX', h: 'x.x.x.x.x.x.x.x.' }
+        buildB: { k: 'x...x...x...x...', s: 'ggggxxxxxxxxXXXX', h: 'x.x.x.x.x.x.x.x.' },
+        none:   {},
+        four:      { k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' },                       // 4つ打ち
+        fourC:     { k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.', c: 'x...............' },
+        fourFill:  { k: 'x...x...x...x...', s: 'g.g.g.g.x.x.XXXX', h: '..x...x.........' },
+        groove:    { k: 'x.....x...x...x.', s: '....x.......x..g', h: 'x.xgx.xgx.xgx.xg' },                       // ゆったりしたグルーヴ
+        grooveFill:{ k: 'x.....x...x.....', s: '....x.......xgxX', h: 'x.xgx.xgx.......', t1: '..........x.....' },
+        fanfare:   { k: 'x...x...x...x...', s: '....x.......x.xx', h: 'x.x.x.x.x.x.x.x.' },                       // 勝ちの曲
+        sting1:    { k: 'x.x.x.x.x.x.x.x.', s: '....x.......x...', c: 'x...............' },                       // VS の合図
+        sting2:    { k: 'x...x...x...x...', s: 'ggggxxxxxxxxXXXX', c: 'x...............' },
+        end:       { k: 'x...............', s: 'x...............', c: 'x...............' },                       // 曲の最後の一撃
+        endK:      { k: 'x...............', t3: 'x...............' },
+        doom:      { k: 'x.......x.......', t3: '....x.......x...' },                                                // 負けの曲
+        soft:      { k: 'x.......x.......', h: 'x...x...x...x...' }
       }
     },
+
+    // どの場面でどの曲を流すか(曲そのものは songs / js/config/music.songs.js)
+    scenes: { title: 'title', select: 'select' },
+    stageSongs: {                // ステージごとの対戦曲(display.config.js の stage.list のキー)。ないステージは default
+      default: 'battle1', street: 'battle1', photo: 'battle1', night: 'battle1',
+      tokyo: 'battleTokyo', karaoke: 'battleKaraoke', scramble: 'battleScramble', smoking: 'battleSmoking', seibu: 'battleSeibu'
+    },
+    jingles: { versus: 'versus', win: 'win', lose: 'lose', draw: 'draw' },   // 1回だけ流す短い曲
 
     songs: {
       battle1: {

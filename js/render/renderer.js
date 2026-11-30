@@ -221,5 +221,6 @@
     else Game.Render.UI.draw(ctx, scene);
   }
 
-  Game.Render.Renderer = { init: init, draw: draw, setStage: setStage, backgroundOf: backgroundOf };
+  Game.Render.Renderer = { init: init, draw: draw, setStage: setStage, backgroundOf: backgroundOf,
+    stageId: function () { return stageIds[stageIdx]; } };   // いま選ばれているステージ(BGM を決めるのに使う)
 })();

@@ -5,8 +5,31 @@ Game.Config.display = {
   floorY: 192,             // 地面の高さ(キャラの足元のY座標)
 
   pixelScale: 4,           // 描画の細かさ(1=粗い、2=2倍、4=4倍)。キャラ・背景・文字・演出のすべてがこの細かさで描かれる。変更後はリロード
-  characterScale: 1,       // 全キャラの大きさの倍率(1=そのまま、0.9=1割小さく)。足元を中心に、絵も当たり判定(体の寸法・喰らい判定・技の判定・投げの距離)も同じ倍率で拡大・縮小する。キャラごとの倍率(characters.config.js の scale)と掛け合わさる。変更後はリロード
+  characterScale: 1.5,     // 全キャラの大きさの倍率(1=そのまま、0.9=1割小さく)。足元を中心に、絵も当たり判定(体の寸法・喰らい判定・技の判定・投げの距離)も同じ倍率で拡大・縮小する。キャラごとの倍率(characters.config.js の scale)と掛け合わさる。変更後はリロード
   maxScale: 2,             // 画面への拡大倍率の上限(キャンバスの1ドットを画面で何倍にするか。ウィンドウに合わせて自動で縮小される)
+
+  // キャラ選択画面の顔サムネイル。全キャラで「頭(髪の先〜あご)」の大きさと位置をそろえて切り出す。
+  thumb: {
+    headFrac: 0.46,        // 頭の高さが、サムネイルの高さに占める割合(大きくすると顔がアップになる)
+    centerY: 0.40,         // 頭の中心の高さ(サムネイルの上端から、高さに対する割合)
+    // キャラごとの頭の位置と大きさ [中心の右(+)・左(-), 中心の高さ(足元から上), 頭の高さ](ゲーム単位。キー = characters.config.js の sprite)。
+    // 新しいキャラを足したら、ここに頭の位置を足す(無いときはシートの face か、下の default で切り出す)
+    heads: {
+      hero:            [1.5,  44.0, 12.0],
+      nakagawa_design: [1.0,  44.5,  9.5],
+      imai_a:          [1.5,  42.5, 12.0],
+      kira_v:          [2.0,  43.8, 12.5],
+      koshika_v:       [1.0,  44.0, 13.0],
+      nakano_v:        [2.0,  44.0, 11.5],
+      takahashi_v:     [1.5,  44.5, 11.5],
+      ishii_v:         [1.3,  43.5, 12.0],
+      matsuzaki_v:     [2.5,  44.5, 11.0],
+      sasaki_v:        [2.0,  44.5, 13.5],
+      takahashi_k:     [-1.2, 42.5, 12.0],
+      ishii_k:         [0.5,  42.5, 11.0]
+    },
+    default: [1.5, 44.0, 12.0]
+  },
 
   debug: true,             // 画面下のデバッグ表示(H キーで当たり判定の箱を表示)
 
@@ -23,9 +46,12 @@ Game.Config.display = {
     // ステージ一覧。builder = 自動で描くステージ(render/stageXxx.js)、image = tools/make_stage.py で作った画像、parallax = 2人に合わせてずれる量(0〜1)
     list: {
       street: { builder: 'StageStreet', name: 'STATION FRONT' },                       // 駅前の喫煙所(池袋の写真をもとにデフォルメして自動で描く)
-      tokyo: { builder: 'StageTokyo', name: 'BRICK STATION' },                         // 赤レンガの駅舎(東京駅の写真をもとにデフォルメして自動で描く)
+      tokyo: { image: 'assets/stage_tokyo_station.jpg', parallax: 0.5, name: 'BRICK STATION' },     // 赤レンガの駅舎(東京駅の写真。2026-11-30 に写真へ差し替え。手描き版に戻すときは { builder: 'StageTokyo', name: 'BRICK STATION' })
       karaoke: { builder: 'StageKaraoke', name: 'DOWNTOWN' },                     // 繁華街の交差点(カラオケ店のある街角の写真をもとにデフォルメして自動で描く)
-      scramble: { builder: 'StageScramble', name: 'SCRAMBLE CROSSING' },                   // スクランブル交差点(渋谷の交差点の写真をもとにデフォルメして自動で描く)
+      scramble: { image: 'assets/stage_shibuya.jpg', parallax: 0.5, name: 'SCRAMBLE CROSSING' },   // スクランブル交差点(渋谷の写真。2026-11-30 に写真へ差し替え。手描き版に戻すときは { builder: 'StageScramble', name: 'SCRAMBLE CROSSING' })
+      kabukicho: { image: 'assets/stage_kabukicho.jpg', parallax: 0.5, name: 'KABUKICHO' },       // 歌舞伎町一番街のゲート(写真。2026-11-30 に追加)
+      akihabara: { image: 'assets/stage_akihabara.jpg', parallax: 0.5, name: 'AKIHABARA' },       // 秋葉原の通り(写真。2026-11-30 に追加)
+      kanda: { image: 'assets/stage_kanda_myojin.jpg', parallax: 0.5, name: 'KANDA MYOJIN' },     // 神田明神の境内(写真。2026-11-30 に追加)
       photo: { image: 'assets/stage_ikebukuro.png', parallax: 0.5, name: 'PHOTO' },   // 写真をそのままドット絵にしたもの(参考)
       smoking: { builder: 'StageSmoking', name: 'SMOKING AREA' },                         // 喫煙所の囲い(photo/stages/ikebukuro_smoking.png の写真をもとにデフォルメして自動で描く)
       seibu: { builder: 'StageSeibu', name: 'SEIBU FRONT' },                              // 西武側の通り(photo/stages/seibu_front.png の写真をもとにデフォルメして自動で描く)

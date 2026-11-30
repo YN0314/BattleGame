@@ -29,6 +29,7 @@
       this.focus = 0;                                   // ステージ予告を出すカーソル
       Game.Logic.Projectile.reset();
       Game.Render.Effects.reset();
+      Game.Core.Music.scene('select');
     },
 
     ids: function () { return Game.Logic.Character.ids(); },

@@ -39,6 +39,8 @@
     if (scale !== 1) {                        // 押し合い・喰らい判定の体の寸法(幅・立ちの高さ・しゃがみの高さ)
       body.bodyWidth *= scale; body.standHeight *= scale; body.crouchHeight *= scale;
     }
+    const ms = body.moveScale === undefined ? 1 : body.moveScale;   // 横移動の速さの倍率(physics.moveScale):歩き・ダッシュ・バックステップ・ジャンプ中の横移動
+    if (ms !== 1) ['walkSpeed', 'dashSpeed', 'backstepSpeed', 'jumpSpeed'].forEach(function (k) { body[k] *= ms; });
     return {
       id: id,
       name: def.name,

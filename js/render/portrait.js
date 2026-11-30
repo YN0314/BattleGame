@@ -75,46 +75,44 @@
     ctx.restore();
   }
 
-  // シート絵:画素は読めない(file:// だと禁止される)ので、足元の位置からの目安で頭の辺りを拡大して切り出す
-  function sheetFace(ctx, img, x, y, w, h) {
-    const S = Game.Data.Sprites;
-    const ox = img.originX !== undefined ? img.originX : img.width / 2, oy = img.originY !== undefined ? img.originY : img.height;
-    let u, cw, chh, sx, sy;
-    if (img.face) {                                               // シートに顔の位置があれば、その位置を中心に切り出す
-      cw = img.face[2] * (w / h > 1 ? w / h : 1); chh = img.face[2] * (w / h < 1 ? h / w : 1);
-      sx = ox + img.face[0] - cw / 2; sy = oy - img.face[1] - chh / 2;
-    } else {
-      u = img.height / 128;                                       // 1ドット(シートの素の大きさ128基準)
-      cw = 44 * u * (w / h > 1 ? w / h : 1); chh = 44 * u * (w / h < 1 ? h / w : 1);
-      sx = ox + 2 * u - cw / 2; sy = oy - 86 * u - chh / 2;       // 頭の中心は足元から約86ドット上
-    }
+  // 画像 img の (cx,cy)=頭の中心、hh=頭の高さ(画像のドット)を、箱 (x,y,w,h) の中で決まった大きさ・位置に描く。箱の外は切る
+  function headCrop(ctx, img, cx, cy, hh, x, y, w, h, smooth, T) {
+    const k = h * (T.headFrac || 0.46) / hh;                      // 画像1ドット = 箱の何単位か
+    let sw = w / k, sh = h / k, sx = cx - sw / 2, sy = cy - sh * (T.centerY !== undefined ? T.centerY : 0.4);
+    let dx = x, dy = y, dw = w, dh = h;
+    if (sx < 0) { dx -= sx * k; dw += sx * k; sw += sx; sx = 0; }                // 画像の外にはみ出す分は描かない
+    if (sy < 0) { dy -= sy * k; dh += sy * k; sh += sy; sy = 0; }
+    if (sx + sw > img.width) { const o = sx + sw - img.width; sw -= o; dw -= o * k; }
+    if (sy + sh > img.height) { const o = sy + sh - img.height; sh -= o; dh -= o * k; }
+    if (sw <= 0 || sh <= 0) return;
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, sx, sy, cw, chh, x, y, w, h);
+    ctx.imageSmoothingEnabled = !!smooth;
+    if (smooth) ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
     ctx.restore();
   }
 
   Game.Render.Portrait = {
     preload: preload,
     bust: function (ctx, id, palette, x, y, w, h, flip) { draw(ctx, id, palette, x, y, w, h, 0.62, flip); },   // 上半身
-    // 顔:頭の関節の位置を中心に切り出す(絵の大きさや余白が違うキャラでも、顔が真ん中に来る)
+    // 顔:全キャラで頭の大きさ・位置がそろうように切り出す(位置と大きさは Config.display.thumb.heads)
     face: function (ctx, id, palette, x, y, w, h) {
-      const ch = Game.Logic.Character.get(id), S = Game.Data.Sprites, look = Game.Data.Looks[ch.sprite];
+      const ch = Game.Logic.Character.get(id), look = Game.Data.Looks[ch.sprite];
+      const T = Game.Config.display.thumb || {};
+      const pt = look && look.portrait, pimg = pt && images.get(pt.image);
+      if (pimg && pt.head) {                                         // 専用の立ち絵:画像のドットで指定した頭の位置
+        headCrop(ctx, pimg, pt.head[0], pt.head[1], pt.head[2], x, y, w, h, true, T);
+        return;
+      }
       if (drawPortrait(ctx, look, 'face', x, y, w, h, false)) return;
       const img = sprite(ch, palette);
       if (!img) return;
-      if (!look || look.style === 'sheet' || !S.joints) { sheetFace(ctx, img, x, y, w, h); return; }
-      const R = res(), J = S.joints('idle', 0);
-      const ox = img.originX !== undefined ? img.originX : S.originX, oy = img.originY !== undefined ? img.originY : S.originY;
-      const cw = 26 * R, chh = 30 * R;                             // 切り出す大きさ(単位26×30)
-      const sx = Math.round(ox + J.head[0] * R - cw / 2 + 1.5 * R), sy = Math.round(oy + J.head[1] * R - chh * 0.42);
-      ctx.save();
-      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-      ctx.imageSmoothingEnabled = false;
-      const k = Math.max(w / cw, h / chh);
-      ctx.drawImage(img, sx, sy, cw, chh, x + (w - cw * k) / 2, y + (h - chh * k) / 2, cw * k, chh * k);
-      ctx.restore();
+      const R = res(), ox = img.originX !== undefined ? img.originX : img.width / 2, oy = img.originY !== undefined ? img.originY : img.height;
+      let hd = T.heads && T.heads[ch.sprite];
+      if (!hd && img.face) hd = [img.face[0] / R, img.face[1] / R, img.face[2] / R / 1.3];   // シートの顔の位置(大きさは頭の約1.3倍)
+      if (!hd) hd = T.default || [1.5, 44, 12];
+      headCrop(ctx, img, ox + hd[0] * R, oy - hd[1] * R, hd[2] * R, x, y, w, h, false, T);
     }
   };
 })();

@@ -52,6 +52,7 @@
       this.index = 0;
       this.levelIndex = 1;
       this.frame = 0;
+      Game.Core.Music.scene('title');           // タイトル曲(音が出せるようになるのは、最初にキーを押したあと)
     },
 
     update: function () {

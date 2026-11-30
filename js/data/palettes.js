@@ -106,7 +106,8 @@ Game.Data.Looks.nakagawa_design = {
   portrait: {
     image: 'assets/nakagawa_design_portrait_pixel.png',
     bust: [244, 0, 584, 720],
-    face: [409, 4, 308, 445]
+    face: [409, 4, 308, 445],
+    head: [545, 130, 245]                 // サムネイル用の頭の位置 [中心x, 中心y, 髪の先〜あごの高さ](画像のドット)
   }
 };
 

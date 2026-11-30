@@ -3,6 +3,9 @@
 //   Game.Core.Music.stop(秒)         : 曲を止める(指定の秒数でフェードアウト)
 //   Game.Core.Music.jingle('win')    : 短い曲を1回だけ流す(流れていた曲は止める)
 //   Game.Core.Music.duck(0.4)        : 音量を一時的に下げる(ポーズ中など。1で元に戻す)
+//   Game.Core.Music.scene('title')   : 画面ごとの曲(Config.music.scenes)を流す
+//   Game.Core.Music.stage('tokyo')   : ステージの曲(Config.music.stageSongs)を流す
+//   Game.Core.Music.fanfare('win')   : 短い曲(Config.music.jingles)を1回だけ流す
 // 楽譜の書き方は js/config/music.config.js の先頭を参照。
 (function () {
   'use strict';
@@ -115,7 +118,10 @@
         bars.push(ev);
       }
     });
-    return (compiled[name] = { name: name, def: def, steps: steps, bars: bars, loopStart: loopStart,
+    // 曲ごとの上書き:def.inst(音色の一部だけ差し替え)・def.mix(パートの音量)。曲全体の大きさは def.gain(buildGraph)
+    const I = {}, mix = Object.assign({}, C.mix, def.mix);
+    Object.keys(C.instruments).forEach(function (k) { I[k] = Object.assign({}, C.instruments[k], (def.inst || {})[k]); });
+    return (compiled[name] = { name: name, def: def, steps: steps, bars: bars, loopStart: loopStart, I: I, mix: mix,
       stepSec: 60 / def.bpm / 4 * (16 / steps) });
   }
 
@@ -257,7 +263,7 @@
 
   // 1小節を予約する。t0 = 小節の頭の時刻(秒)
   function scheduleBar(ctx, out, send, song, barIdx, t0) {
-    const C = Game.Config.music, mix = C.mix, I = C.instruments, ss = song.stepSec;
+    const mix = song.mix, I = song.I, ss = song.stepSec;
     song.bars[barIdx].forEach(function (e) {
       const t = t0 + e.s * ss;
       if (e.k === 'drum') { drum(ctx, out, e.d, t, e.v, mix); return; }
@@ -275,7 +281,7 @@
     const bus = ctx.createGain();
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.14;
-    const level = ctx.createGain(); level.gain.value = C.level;
+    const level = ctx.createGain(); level.gain.value = C.level * (song.def.gain === undefined ? 1 : song.def.gain);
     const send = ctx.createGain(), delay = ctx.createDelay(1), fb = ctx.createGain(), dl = filter(ctx, 'lowpass', 3200, 0.5), wet = ctx.createGain();
     delay.delayTime.value = song.stepSec * C.echoSteps;
     fb.gain.value = C.echoFeedback; wet.gain.value = C.echoLevel;
@@ -299,10 +305,21 @@
   let cur = null, want = null, duckV = 1;
   const Snd = function () { return Game.Core.Sound; };
 
+  // 曲が見つからない・楽譜が壊れているときも、ゲームは止めない(コンソールに1度だけ知らせて、曲なしで進む)
+  const warned = {};
+  function warnOnce(name, msg) { if (!warned[name]) { warned[name] = true; if (typeof console !== 'undefined') console.warn('music: ' + name + ' を流せません(曲なしで続けます): ' + msg); } }
+  function usable(name) {
+    if (Game.Config.music.songs && Game.Config.music.songs[name]) return true;
+    warnOnce(name, '曲がありません(index.html で js/config/music.songs.js を読み込んでいますか)');
+    return false;
+  }
+
   function start(name, o) {
     const ctx = Snd().context();
     if (!ctx) return;
-    const song = compile(name), dest = Snd().musicOut();
+    let song;
+    try { song = compile(name); } catch (e) { want = null; warnOnce(name, e.message); return; }
+    const dest = Snd().musicOut();
     want = null;
     const g = buildGraph(ctx, dest, song);
     const I = cur = { name: name, song: song, ctx: ctx, g: g, bar: 0, t: ctx.currentTime + 0.1, done: false, onEnd: o && o.onEnd, once: !!(o && o.once) };
@@ -356,16 +373,25 @@
   function play(name, o) {
     if (!Game.Config.music.enabled) return;
     if (cur && cur.name === name && !cur.done) return;
+    if (!usable(name)) { stop(0.3); want = null; return; }
     stop(o && o.fadeOut !== undefined ? o.fadeOut : 0.3);
+    duckV = 1;                                 // 曲が変わるときは、下げていた音量を戻す
     want = { name: name, o: o };
     if (ready()) start(name, o);
   }
   function jingle(name, onEnd) {
     if (!Game.Config.music.enabled) return;
+    if (!usable(name)) { stop(0.15); want = null; return; }
     stop(0.15);
+    duckV = 1;
     want = { name: name, o: { once: true, onEnd: onEnd } };
     if (ready()) start(name, want.o);
   }
+  // 設定の対応表(scenes / stageSongs / jingles)から曲を選んで流す
+  function scene(key) { const n = (Game.Config.music.scenes || {})[key]; if (n) play(n); }
+  function stageSongName(id) { const m = Game.Config.music.stageSongs || {}; return m[id] || m.default; }
+  function stage(id, o) { const n = stageSongName(id); if (n) play(n, o); }
+  function fanfare(key, onEnd) { const n = (Game.Config.music.jingles || {})[key]; if (n) jingle(n, onEnd); }
   function onUnlock() { if (want && !cur && ready()) start(want.name, want.o); }
   function duck(v, sec) {
     duckV = v;
@@ -373,6 +399,7 @@
   }
 
   Game.Core.Music = { play: play, stop: stop, jingle: jingle, duck: duck, onUnlock: onUnlock,
+    scene: scene, stage: stage, fanfare: fanfare, stageSongName: stageSongName,
     // 試聴・書き出し用(tools/sound_test.html、書き出しの確認)
     compile: compile, scheduleSong: scheduleSong, current: function () { return cur && cur.name; } };
 })();

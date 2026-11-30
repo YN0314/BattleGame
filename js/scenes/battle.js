@@ -73,6 +73,7 @@
       Game.Render.Effects.reset();
       Game.Render.UI.reset();
       this.hitstop = 0;
+      this.lastSec = -1;                          // 残り10秒からの秒刻みの音のため
       this.winner = -1;
       this.reason = 'ko';
       this.timer = Game.Config.game.round.timeLimitSec * Game.Config.game.fps;
@@ -93,7 +94,7 @@
       f[0].x = W * 0.32; f[0].facing = 1;
       f[1].x = W * 0.32 + (m.throw ? 38 : 150); f[1].facing = -1;
       Game.Logic.Projectile.reset();
-      [f[0], f[1]].forEach(function (fi) { fi.vx = 0; fi.vy = 0; fi.y = Game.Config.display.floorY; fi.onGround = true; fi.move = null; fi.setState('idle'); });
+      [f[0], f[1]].forEach(function (fi) { fi.vx = 0; fi.vy = 0; fi.y = Game.Config.display.floorY; fi.onGround = true; fi.soundAir = false; fi.move = null; fi.setState('idle'); });
       f[0].meter = Game.Config.game.meter.max;
       this.demoName = name;
       this.demoPending = name;
@@ -102,6 +103,9 @@
     setPhase: function (name) {
       this.phase = name;
       this.phaseFrame = 0;
+      const Mu = Game.Core.Music;
+      if (name === 'fight') { this.musicStage = Game.Render.Renderer.stageId(); Mu.stage(this.musicStage); Mu.duck(1, 0.3); }   // 対戦曲(ステージごと。同じ曲が流れていれば続ける)
+      else if (name === 'ko') Mu.duck(0.25, 0.2);                                                                              // KO の演出中は曲を小さく
     },
 
     // 残り時間(秒・切り上げ)。表示用
@@ -144,7 +148,7 @@
           Game.Core.Sound.play('guard');
           fi.techEvent = null;
         }
-        if (fi.dizzyEvent) { fi.dizzyEvent = false; Game.Core.Sound.play('hitHeavy'); }   // 気絶
+        if (fi.dizzyEvent) { fi.dizzyEvent = false; Game.Core.Sound.play('dizzy'); }   // 気絶
         const before = fi.chargeReady.length;             // ため完了の表示と合図
         fi.chargeReady = resolve ? fi.chargeStatus() : [];
         if (fi.chargeReady.length > before) Game.Core.Sound.play('charge');
@@ -221,17 +225,39 @@
       give(h.defender, h.move.damage * M.gainTaken * (h.blocked ? 0.5 : 1));
     },
 
-    // 技の出始めに音を鳴らす(キャラの技が変わった瞬間を見張る)
+    // 技の出始めと、動きの変わり目(ジャンプ・着地・ダッシュ・ダウン・起き上がり)に音を鳴らす。キャラの状態が変わった瞬間を見張る
     attackSounds: function () {
       const S = Game.Core.Sound;
       this.fighters.forEach(function (fi) {
         const key = (fi.state === 'attack' || fi.state === 'jumpattack' || fi.state === 'special' || fi.state === 'throwing') ? fi.move : null;
         if (key && key !== fi.soundMove) {
           const m = fi.char.moves[key];
-          S.play(m.special ? (m.projectile ? 'fireball' : 'uppercut') : 'swing');   // 投げも出始めは素振りの音
+          if (m.throw) S.play('throw');
+          else if (m.special) S.play(m.projectile ? 'fireball' : 'uppercut');
+          else S.play(m.damage >= 8 ? 'swingHeavy' : 'swing');                       // 強い通常技は重い素振りの音
         }
         fi.soundMove = key;
+
+        const st = fi.state;
+        if (st !== fi.soundState) {
+          if (st === 'jump') S.play('jump');
+          else if (st === 'dash' || st === 'backstep') S.play('dash');
+          else if (st === 'down' || st === 'ko') S.play('down');
+          else if (st === 'getup') S.play('getup');
+        }
+        // 空中から地面に戻った(のけぞり・投げ・気絶は、ダウンの音があるので除く)
+        if (fi.onGround && fi.soundAir && st !== 'down' && st !== 'ko' && st !== 'hitstun' && st !== 'thrown' && st !== 'dizzy') S.play('land');
+        fi.soundAir = !fi.onGround;
+        fi.soundState = st;
       });
+    },
+
+    // 残り10秒からは、1秒ごとに時計の音
+    tickSound: function () {
+      const s = this.seconds();
+      if (s === this.lastSec) return;
+      this.lastSec = s;
+      if (s > 0 && s <= 10) Game.Core.Sound.play('tick');
     },
 
     // ラウンドの決着。勝ち数を加えて KO 演出へ
@@ -260,7 +286,11 @@
       if (a || b) {
         this.matchWinner = (a && b) ? -1 : (a ? 0 : 1);
         this.menuIndex = 0;
-        Game.Core.Sound.play('win');
+        if (Game.Config.music.enabled) {
+          // 1人用は、1P が勝てば勝ちの曲・負ければ負けの曲。2人用はどちらが勝っても勝ちの曲
+          const lost = this.params.mode === 'cpu' && this.matchWinner === 1;
+          Game.Core.Music.fanfare(this.matchWinner < 0 ? 'draw' : (lost ? 'lose' : 'win'));
+        } else Game.Core.Sound.play('win');
         this.setPhase('result');
       } else {
         this.roundNo++;
@@ -294,6 +324,7 @@
           this.paused = !this.paused;
           this.pauseSide = 0; this.pauseIdx = 0; this.pauseT = 0;
           Game.Core.Sound.play(this.paused ? 'ok' : 'back');
+          Game.Core.Music.duck(this.paused ? 0.35 : 1, 0.15);
           if (!this.paused) Game.Core.InputHistory.reset();
           return;
         }
@@ -319,6 +350,9 @@
           if (Game.Core.Input.get(0).pressed.start) { Game.Core.Sound.play('back'); Game.Core.SceneManager.go('select', { mode: 'train' }); return; }
         }
         this.stepWorld([this.inputFor(0), this.inputFor(1)], true);
+        const sid = Game.Render.Renderer.stageId();                // B キーでステージを変えたら、曲もそのステージのものに
+        if (sid !== this.musicStage) { this.musicStage = sid; Game.Core.Music.stage(sid); }
+        if (!this.train) this.tickSound();
         if (this.train) {
           // 確認モード:決着も時間切れもない
         } else if (f[0].health <= 0 || f[1].health <= 0) {
@@ -360,7 +394,7 @@
       if (nav.down) { this.menuIndex = (this.menuIndex + 1) % n; Game.Core.Sound.play('move'); }
       if (nav.confirm) {
         Game.Core.Sound.play('ok');
-        if (this.menuIndex === 0) this.enter(this.params);
+        if (this.menuIndex === 0) { Game.Core.Music.stop(0.3); this.enter(this.params); }
         else if (this.menuIndex === 1) Game.Core.SceneManager.go('select', { mode: this.params.mode, level: this.params.level });
         else Game.Core.SceneManager.go('title');
       }
