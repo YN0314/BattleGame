@@ -103,7 +103,7 @@ Game.Config.characters = {
   nakano: {
     name: 'NAKANO',
     stage: 'street', tag: 'PHOTO',
-    sprite: 'nakano_v',
+    sprite: 'nakano_striped',
     body: { walkSpeed: 1.4, jumpVelocity: -6.9 },
     normals: {
       standPunch: 'standPunch', standKick: 'standKick',

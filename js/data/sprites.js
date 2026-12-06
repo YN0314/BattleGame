@@ -1085,6 +1085,7 @@
     cx.drawImage(img, fr.x, fr.y, fr.w, fr.h, 0, 0, cv.width, cv.height);
     cv.originX = Math.round(fr.ox * k);
     cv.originY = Math.round(fr.oy * k);
+    cv.spriteLook = lk;
     if (sf.def.face) cv.face = [sf.def.face[0] * k, sf.def.face[1] * k, sf.def.face[2] * k];   // 顔の位置(足元からの右・上・大きさ。顔アイコン用)
     return cv;
   }
@@ -1174,7 +1175,9 @@
         const dl = DETAIL[name];
         const di = rp.t < 0.5 ? rp.a : Math.min(rp.a + 1, poses[name].length - 1);   // 中間コマは近いほうの描き分けを使う
         const pose = dl ? Object.assign({}, rp.pose, { d: dl[di] || dl[rp.a] || {} }) : rp.pose;
-        cache[key] = paint(pose, L.palettes[palette], L.style, L.opts);
+        const img = paint(pose, L.palettes[palette], L.style, L.opts);
+        img.spriteLook = lk;                      // フォールバックした場合は、実際に描いた見た目の名前
+        cache[key] = img;
       }
       return cache[key];
     },

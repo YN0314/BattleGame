@@ -109,7 +109,7 @@
       const img = sprite(ch, palette);
       if (!img) return;
       const R = res(), ox = img.originX !== undefined ? img.originX : img.width / 2, oy = img.originY !== undefined ? img.originY : img.height;
-      let hd = T.heads && T.heads[ch.sprite];
+      let hd = T.heads && T.heads[img.spriteLook];
       if (!hd && img.face) hd = [img.face[0] / R, img.face[1] / R, img.face[2] / R / 1.3];   // シートの顔の位置(大きさは頭の約1.3倍)
       if (!hd) hd = T.default || [1.5, 44, 12];
       headCrop(ctx, img, ox + hd[0] * R, oy - hd[1] * R, hd[2] * R, x, y, w, h, false, T);

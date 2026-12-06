@@ -232,6 +232,9 @@ Game.Data.Looks.nakano_v = vecLook(
       x: '#e8e8ea', X: '#b4b4ba', xh: '#ffffff' })
   ]);
 
+// 1P・2Pで同じ縞シャツのシートを使い、画像やポーズがなければ nakano_v で補う。
+Game.Data.Looks.nakano_striped = { style: 'sheet', sheet: 'nakano_striped_sheet', fallback: 'nakano_v', palettes: Game.Data.Looks.nakano_v.palettes };
+
 // sasaki:ふわっとしたくせ毛、太い眉、満面の笑み。クリーム色のボアのフリース(襟はベージュ)、黒いジョガーパンツ、はだし
 Game.Data.Looks.sasaki_v = vecLook(
   { hair: 'mop', faceN: 2.4, faceRx: 31, faceRy: 34, headScale: 0.98, smile: true, browW: 3.6, nose: 'round',
