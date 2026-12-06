@@ -30,10 +30,12 @@
       this.airAttackUsed = false;             // このジャンプで空中攻撃を出したか
       this.stunFrames = 0;                    // のけぞり・ガード硬直・着地硬直の長さ
       this.wallPush = 0;                      // 画面端で動けなかった分(相手を押し返すのに使う)
+      this.thrownHit = false;                 // 投げを受けたあとの動き(投げた側は、画面端でも押し返されない)
       this.backHeld = false;                  // 相手と反対方向を押しているか(ガードの条件)
       this.downHeld = false;                  // 下を押しているか(しゃがみガードの条件)
       this.upWait = 0;                        // ため技の「↑+ボタン」を待っているフレーム数(ジャンプを少し遅らせる)
       this.throwEvent = null;
+      this.gainEvent = null;                  // 回復する技が効いた瞬間のイベント(対戦画面が読み取って演出する)
       this.chargeReady = [];                  // ため完了している技の名前(表示用)
       this.meterFlash = 0;                    // ゲージが1本たまった合図の残りフレーム
       this.techEvent = null;                  // 投げ抜けが起きた瞬間のイベント
@@ -336,6 +338,10 @@
     // 投げ動作の開始。相手をつかめれば相手は動けなくなり、つかめなければ空振りになる
     beginThrow(name, opp) {
       const t = this.char.moves[name];
+      if (t.cost) {                           // 投げの超必殺技:ゲージを消費して、演出を依頼する(つかめなくても消費する)
+        this.meter -= t.cost;
+        this.superEvent = { owner: this, move: t };
+      }
       this.move = name;
       this.attackFrame = 0;
       this.hitDone = false;
@@ -356,6 +362,8 @@
       const floorY = Game.Config.display.floorY;
       this.techEvent = { x: (g.x + this.x) / 2, y: floorY - 28 };
       g.move = null;
+      g.thrownHit = false;
+      this.thrownHit = false;
       g.grabbed = false;
       this.grabber = null;
       this.y = floorY;
@@ -384,7 +392,7 @@
       this.vx = 0;
       const victim = this.grabbed && opp.state === 'thrown';
       if (victim && af < t.hitFrame) {
-        opp.x = this.x + this.facing * t.grabDist;     // つかんだ位置に保つ
+        opp.x = this.x + this.facing * t.grabDist * (this.char.scale || 1);   // つかんだ位置に保つ(距離は、キャラの大きさの倍率に合わせる)
         opp.clampToStage();
         if (t.lift && af >= t.liftStart) {              // 持ち上げる
           opp.y = floorY - t.lift * Math.min(1, (af - t.liftStart) / Math.max(1, t.hitFrame - 1 - t.liftStart));
@@ -455,6 +463,7 @@
       this.attackFrame++;
       if (this.attackFrame === m.startup) {
         if (m.projectile) Game.Logic.Projectile.spawn(this, m.projectile);
+        if (m.gain) this.applyGain(m.gain);
         if (m.launch) {
           this.onGround = false;
           this.vy = m.launch.vy;
@@ -471,6 +480,15 @@
         this.move = null;
         this.setState('idle');
       }
+    }
+
+    // 自分を回復する技(一服・応援・やさしさ):体力とゲージが増える。gain = { health, meter }
+    applyGain(g) {
+      const max = Game.Config.game.fighter.maxHealth, mm = Game.Config.game.meter.max;
+      const h0 = this.health, m0 = this.meter;
+      this.health = Math.min(max, this.health + (g.health || 0));
+      this.meter = Math.min(mm, this.meter + (g.meter || 0));
+      this.gainEvent = { x: this.x, y: this.y - 30 * (this.char.scale || 1), health: this.health - h0, meter: this.meter - m0 };
     }
 
     // 空中の物理(ジャンプ中・空中攻撃中・昇竜の上昇中)
@@ -506,6 +524,7 @@
         this.vy += P.gravity;
         this.y += this.vy;
         this.wallPush = this.moveX(this.vx);
+        if (this.thrownHit) this.wallPush = 0;
         if (this.y >= floorY) {
           this.y = floorY;
           this.vy = 0;
@@ -519,6 +538,7 @@
       this.vx *= P.hitFriction;
       if (Math.abs(this.vx) < 0.05) this.vx = 0;
       this.wallPush = this.moveX(this.vx);
+      if (this.thrownHit) this.wallPush = 0;
 
       if ((this.state === 'hitstun' || this.state === 'blockstun') && this.stateFrame >= this.stunFrames) {
         this.recover();
@@ -531,6 +551,7 @@
 
     // のけぞり・起き上がりが終わったとき:気絶値がたまっていれば目を回す
     recover() {
+      this.thrownHit = false;
       if (this.dizzyPending && this.health > 0) {
         const SC = Game.Config.combat.stun;
         this.dizzyPending = false;
@@ -592,6 +613,7 @@
       this.health = Math.max(0, this.health - dmg);
       this.move = null;
       this.hitDone = false;
+      this.thrownHit = !!move.throw;
       this.state = 'hitstun';
       this.stateFrame = 0;
 

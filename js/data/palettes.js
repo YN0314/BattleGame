@@ -103,6 +103,7 @@ Game.Data.Looks.nakagawa_v = {
 // 新デザインのシート。1P・2Pで共用し、画像が読み込めないときは nakagawa_v で補う。
 Game.Data.Looks.nakagawa_design = {
   style: 'sheet', sheet: 'nakagawa_design_sheet', fallback: 'nakagawa_v', palettes: Game.Data.Looks.nakagawa_v.palettes,
+  idleMotion: {},                         // 待機の呼吸の動きを足す(設定は display.config.js の anim.sheetIdle。描かれた4コマの待機は使わない)
   portrait: {
     image: 'assets/nakagawa_design_portrait_pixel.png',
     bust: [244, 0, 584, 720],
@@ -246,3 +247,9 @@ Game.Data.Looks.sasaki_v = vecLook(
       g: '#41507a', G: '#2c3858', gh: '#6376a6', w: '#cfd3de', t: '#1c1c22', T: '#0e0e12', th: '#34343c',
       x: '#e0b490', X: '#ba8966', xh: '#efccae' })
   ]);
+
+// 持ち物の取り替え(held):技のポーズの「書類(paperHeld)・カバン(caseHeld)」の代わりに持たせるもの。{ ポーズ名: 持ち物の名前 }
+//   持ち物の絵は sprites.js の drawFx(panHeld = フライパン / plushHeld = ぬいぐるみ / coinHeld = コイン)
+Game.Data.Looks.koshika_v.held = { briefcase: 'panHeld' };        // KOSHIKA:FRYING PAN(キッチンカーの調理器具)
+Game.Data.Looks.matsuzaki_v.held = { paperToss: 'plushHeld' };    // MATSUZAKI:PLUSH TOSS(かわいいもの好き)
+Game.Data.Looks.kira_v.held = { paperToss: 'coinHeld' };          // KIRA:COIN SHOT(投資好き)

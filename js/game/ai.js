@@ -37,19 +37,30 @@
       return null;
     }
 
-    // 使える必殺技から種類で探す(複数あればランダム)。kind: 'shot'(飛び道具) / 'anti'(対空の飛び上がり技)
+    // 使える必殺技から種類で探す(複数あればランダム)。
+    //   kind: 'shot'(飛び道具) / 'anti'(対空の飛び上がり技。当たりの箱があるもの) / 'grab'(コマンド投げ) / 'super'(超必殺技)
+    //         'rush'(前へ踏み込んで当てる技) / 'buff'(体力・ゲージを増やす技。いま増やせるときだけ)
     special(me, kind) {
+      const M = Game.Config.game.meter;
       const found = me.char.specials.filter(function (name) {
         const m = me.char.moves[name];
         if (kind === 'super') return !!m.cost && me.meter >= m.cost;
         if (m.cost) return false;                    // 超必殺技は 'super' のときだけ選ぶ
-        return kind === 'shot' ? m.projectile : kind === 'grab' ? m.throw : m.launch;
+        if (kind === 'shot') return !!m.projectile;
+        if (kind === 'grab') return !!m.throw;
+        if (kind === 'rush') return !!m.advance && !!m.hitbox && !m.launch && !m.projectile && !m.throw;
+        if (kind === 'buff') {
+          const g = m.gain;
+          return !!g && ((g.health && me.health < Game.Config.game.fighter.maxHealth - g.health) || (g.meter && me.meter < M.max - g.meter));
+        }
+        return !!m.launch && !!m.hitbox;             // 'anti'
       });
       return found.length ? found[Math.floor(Math.random() * found.length)] : null;
     }
 
     choose(me, opp) {
       const shot = this.special(me, 'shot'), anti = this.special(me, 'anti'), grab = this.special(me, 'grab'), sup = this.special(me, 'super');
+      const rush = this.special(me, 'rush'), buff = this.special(me, 'buff');
       const c = this.cfg, R = Game.Config.ai.range;
       const dx = Math.abs(opp.x - me.x);
       const toward = opp.x > me.x ? 'right' : 'left';
@@ -82,6 +93,9 @@
         return Math.random() < 0.5 ? hold([away], rnd(10, 22)) : hold([], rnd(6, 14));
       }
       if (dx < R.mid) {
+        if (rush && dx > R.close && Math.random() < c.fireball * 0.8) {                       // 踏み込む技(突進・タックルなど)
+          return hold([], 4, { tap: me.char.moves[rush].button || 'punch', special: rush });
+        }
         if (r < c.aggression * 0.5) return hold([toward], rnd(8, 18));
         if (shot && r < c.aggression * 0.5 + 0.2 && Game.Logic.Projectile.countFor(me) === 0 && Math.random() < c.fireball * 1.5) {
           return hold([], 4, { tap: me.char.moves[shot].button || 'punch', special: shot });
@@ -90,6 +104,9 @@
         return hold([], rnd(6, 16));
       }
       // 遠い
+      if (buff && opp.onGround && Game.Logic.Projectile.list().length === 0 && Math.random() < c.fireball * 0.35) {          // 離れていて安全なら、一服・応援などで回復する
+        return hold([], 4, { tap: me.char.moves[buff].button || 'punch', special: buff });
+      }
       if (shot && Game.Logic.Projectile.countFor(me) === 0 && Math.random() < c.fireball) {
         return hold([], 4, { tap: me.char.moves[shot].button || 'punch', special: shot });
       }

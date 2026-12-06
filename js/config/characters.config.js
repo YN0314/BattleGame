@@ -10,28 +10,14 @@
 //   specials   : 使える必殺技(技ライブラリの技名)。コマンドが重なる場合は先に書いたものを優先
 //   overrides  : 技の数値の上書き。{ 技名: { 項目: 値 } }(同じ技でもこのキャラだけ威力を変える、など)
 //                projectile の中の項目は { projectile: { damage: 12 } } のように書く
+//                label(技の名前)・command(コマンド)・button(ボタン)も上書きできる。同じ技を、キャラごとに別の名前・別のコマンドで使える
+//   技の入力方式は docs/CharacterSetup.md の skill に合わせる(command=コマンド入力 / charge=ため入力 / all=すべて)
 Game.Config.characters = {
-  order: ['hero', 'nakagawa', 'imai', 'ishii', 'kira', 'koshika', 'matsuzaki', 'nakano', 'sasaki', 'takahashi', 'takahashi_k', 'ishii_k'],     // 選択画面に並べる順
+  order: ['nakagawa', 'imai', 'kira', 'koshika', 'matsuzaki', 'nakano', 'sasaki', 'takahashi_k', 'ishii_k'],     // 選択画面に並べる順(HERO・TAKAHASHI・ISHII は 2026-12-01 に外した。takahashi_k / ishii_k に統合)
 
-  hero: {
-    name: 'HERO',
-    stage: 'street', tag: 'KARATE',
-    sprite: 'hero',
-    body: {},
-    normals: {
-      standPunch: 'standPunch', standKick: 'standKick',
-      crouchPunch: 'crouchPunch', crouchKick: 'crouchKick',
-      jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
-      throw: 'throw'
-    },
-    // 飛び道具・昇竜・超必殺技の「基本の型」
-    specials: ['superfireball', 'uppercut', 'fireball'],
-    overrides: {}
-  },
-
-  // 写真(ワイシャツ・ネクタイ・スラックス・眼鏡)をもとにしたキャラ。ため技と投げ中心の「事務職」スタイル
-  //   書類ばらまき(←ため→+P)・カバン投げ(↓↘→+P)・ヒールキック(↓ため↑+K)・叩きつけ(半回転+P)・超必殺 OVERTIME
-  //   足は遅め・ジャンプは低めだが、通常技のリーチは長い
+  // 写真(ワイシャツ・ネクタイ・スラックス・眼鏡)をもとにしたキャラ。真面目で技術好き。コマンド入力(command)
+  //   カバン投げ(↓↘→+P)・書類ばらまき(↓↘→+K)・REFACTOR(→↓↘+P)・ヒールキック(→↓↘+K)・COMMIT(↓↙←+P)・超必殺 OVERTIME
+  //   足は遅め・ジャンプは低めだが、通常技のリーチは長い。(2026-12-01:ため入力と投げ(叩きつけ)の技を、コマンド入力に組み替えた)
   nakagawa: {
     name: 'NAKAGAWA',
     stage: 'karaoke', tag: 'OFFICE',
@@ -43,15 +29,19 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['overtime', 'flashkick', 'slam', 'briefcase', 'paperToss'],   // slam は ←↓→ を含むため briefcase より先
+    specials: ['overtime', 'uppercut', 'flashkick', 'briefcase', 'paperToss', 'commit'],
     overrides: {
       standPunch: { hitbox: { x: 6, y: -40, w: 24, h: 8 } },               // リーチが長い
       standKick: { damage: 9 },
-      flashkick: { damage: 13 }
+      uppercut: { label: 'REFACTOR', damage: 14 },                          // →↓↘+P:対空(技術好き:構造を作り直す)
+      flashkick: { label: 'HEEL KICK', command: 'uppercut', damage: 13 },   // →↓↘+K:コマンド入力のヒールキック
+      paperToss: { command: 'fireball', button: 'kick' }                    // ↓↘→+K:書類ばらまき(ボタンはキック)
     }
   },
 
-  // 写真から:今井。バランス型(技は仮)
+  // 写真から:今井。社長・淡泊・誤記に強い経営者。all(コマンド・ため・投げのすべて)
+  //   STAMP 決裁印(↓↘→+P)・RED PEN 赤ペン訂正(←ため→+K)・DECISION 経営判断(→↓↘+P)・DISMISS 解任(↓ため↑+K)・
+  //   FIRED 解雇(←↙↓↘→+P の投げ)・超必殺 TAKEOVER(飛び道具)と RESTRUCTURE(←↙↓↘→を2回+P の投げ)
   imai: {
     name: 'IMAI',
     stage: 'street', tag: 'PHOTO',
@@ -63,11 +53,15 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['superfireball', 'flashkick', 'uppercut', 'fireball'],
-    overrides: { flashkick: { damage: 14 } }
+    specials: ['restructure', 'takeover', 'fired', 'stamp', 'uppercut', 'redpen', 'flashkick'],   // ←↓→←↓→ は ↓→↓→ を含むので、投げの超必殺(restructure)を飛び道具の超必殺(takeover)より先に判定する。投げ(fired)は stamp より先(半回転で投げ、遠いときは stamp へ)
+    overrides: {
+      uppercut: { label: 'DECISION', damage: 14 },
+      flashkick: { label: 'DISMISS', damage: 14 }
+    }
   },
 
-  // 写真から:kira。蹴りの得意な技巧派(技は仮)
+  // 写真から:kira。アプリケーションエンジニア・投資好き・声が通る・かっこいい。ため入力(charge)
+  //   COIN SHOT(←ため→+P)・VOICE(←ため→+K)・RALLY 上昇相場(↓ため↑+P)・CUT LOSS 損切り(↓ため↑+K。後ろへ跳びながら蹴る)・超必殺 BULL RUN
   kira: {
     name: 'KIRA',
     stage: 'street', tag: 'PHOTO',
@@ -79,11 +73,16 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['superfireball', 'flyKick', 'uppercut', 'fireball'],
-    overrides: { crouchKick: { damage: 7 }, flyKick: { damage: 13 } }
+    specials: ['bullrun', 'coinshot', 'voice', 'uppercut', 'flashkick'],
+    overrides: {
+      crouchKick: { damage: 7 },
+      uppercut: { label: 'RALLY', command: 'flashkick', damage: 14 },
+      flashkick: { label: 'CUT LOSS', launch: { vy: -7.6, vx: -1.6 }, damage: 13 }
+    }
   },
 
-  // 写真から:koshika。軽やかで素早い(技は仮)
+  // 写真から:koshika。営業・人事・キッチンカー・多種多様・タバコ。コマンド入力(command)。技の種類が多い
+  //   FRYING PAN(↓↘→+P。山なりに飛ぶ)・SMOKE(↓↘→+K。漂う煙)・WOK FIRE(→↓↘+P)・DELIVERY(↓↙←+K。突進)・SMOKE BREAK 一服(↓↙←+P。ゲージ回復)・超必殺 FOOD TRUCK
   koshika: {
     name: 'KOSHIKA',
     stage: 'street', tag: 'PHOTO',
@@ -95,11 +94,15 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['superfireball', 'spinKick', 'chakram', 'flashkick'],
-    overrides: { standKick: { damage: 9 }, spinKick: { damage: 14 } }
+    specials: ['foodtruck', 'fryingpan', 'smoke', 'uppercut', 'delivery', 'smokebreak'],
+    overrides: {
+      standKick: { damage: 9 },
+      uppercut: { label: 'WOK FIRE', damage: 13 }
+    }
   },
 
-  // 写真から:nakano。パンチ中心(技は仮)
+  // 写真から:nakano。インフラエンジニア・明るい・子持ち・ムードメーカー・タバコ。ため入力(charge)
+  //   PACKET(←ため→+P)・BALANCER(←ため→+K。3方向)・CHEER UP 応援(↓ため↑+P。ゲージ回復)・PAPA KICK(↓ため↑+K)・超必殺 DDOS
   nakano: {
     name: 'NAKANO',
     stage: 'street', tag: 'PHOTO',
@@ -111,43 +114,15 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['superfireball', 'straight', 'uppercut', 'fireball'],
-    overrides: { standPunch: { damage: 6 }, straight: { damage: 16 } }
+    specials: ['ddos', 'packet', 'balancer', 'cheerup', 'flashkick'],
+    overrides: {
+      standPunch: { damage: 6 },
+      flashkick: { label: 'PAPA KICK', damage: 13 }
+    }
   },
 
-  // 写真から:takahashi。掌底と蹴りの手数型(技は仮)
-  takahashi: {
-    name: 'TAKAHASHI',
-    stage: 'street', tag: 'PHOTO',
-    sprite: 'takahashi_v',
-    body: { walkSpeed: 1.6, jumpVelocity: -7.2 },
-    normals: {
-      standPunch: 'standPunch', standKick: 'standKick',
-      crouchPunch: 'crouchPunch', crouchKick: 'crouchKick',
-      jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
-      throw: 'throw'
-    },
-    specials: ['superfireball', 'chakram', 'flashkick', 'fireball'],
-    overrides: { chakram: { projectile: { damage: 11 } } }
-  },
-
-  // 写真から:ishii。落ち着いた守りの型。遠くから強いストレートで刺す(技は仮)
-  ishii: {
-    name: 'ISHII',
-    stage: 'street', tag: 'PHOTO',
-    sprite: 'ishii_v',
-    body: { walkSpeed: 1.5, jumpVelocity: -7.0 },
-    normals: {
-      standPunch: 'standPunch', standKick: 'standKick',
-      crouchPunch: 'crouchPunch', crouchKick: 'crouchKick',
-      jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
-      throw: 'throw'
-    },
-    specials: ['superfireball', 'straight', 'flyKick', 'fireball'],
-    overrides: { straight: { damage: 15 } }
-  },
-
-  // 写真から:matsuzaki。足さばきの軽い蹴り主体(技は仮)
+  // 写真から:matsuzaki。マネージメント・やさしい・厳しい・かわいいもの好き。ため入力(charge)
+  //   PLUSH TOSS(←ため→+P。山なり)・STRICT 厳しい指導(←ため→+K。踏み込み)・CUDDLE やさしさ(↓ため↑+P。体力・ゲージ回復)・PIROUETTE(↓ため↑+K)・超必殺 TOUGH LOVE(投げ)
   matsuzaki: {
     name: 'MATSUZAKI',
     stage: 'street', tag: 'PHOTO',
@@ -160,11 +135,15 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['superfireball', 'spinKick', 'chakram', 'uppercut'],
-    overrides: { spinKick: { damage: 13 }, standKick: { damage: 8 } }
+    specials: ['toughlove', 'plushtoss', 'strict', 'cuddle', 'flashkick'],
+    overrides: {
+      standKick: { damage: 8 },
+      flashkick: { label: 'PIROUETTE', damage: 12 }
+    }
   },
 
-  // 写真から:sasaki。勢いで押す突進型(技は仮)
+  // 写真から:sasaki。アプリケーションエンジニア・真面目・引っ込み思案・頑張り屋・タバコ。コマンド入力(command)
+  //   HOTFIX(↓↘→+P)・TRY HARD 頑張りの突進(↓↘→+K)・ALL NIGHTER 徹夜(→↓↘+P)・HIDE 引っ込み(↓↙←+K。後ろへ跳んでかわす)・SMOKE BREAK 一服(↓↙←+P)・超必殺 DEATH MARCH(投げ)
   sasaki: {
     name: 'SASAKI',
     stage: 'street', tag: 'PHOTO',
@@ -176,14 +155,17 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['superfireball', 'flyKick', 'uppercut', 'fireball'],
-    overrides: { flyKick: { damage: 12 }, uppercut: { damage: 13 } }
+    specials: ['deathmarch', 'hotfix', 'tryhard', 'uppercut', 'hide', 'smokebreak'],
+    overrides: {
+      uppercut: { label: 'ALL NIGHTER', damage: 13 },
+      smokebreak: { gain: { meter: 30, health: 6 } }                         // KOSHIKA よりゲージは少なく、体力は多め
+    }
   },
-  // kira さんの brave-fighters から:タカハシ(ID は takahashi_k)。技巧・バランス型。絵は kira さんの画像(takahashi_k_sheet)
-  //   固有技は、kira さんの技に近いこちらの技で代用している
-  //     名刺ショット(↓↘→+P)= fireball / 出世アッパー(→↓↘+P)= uppercut / 定時スライド(下段の滑り込み)= tackle(←ため→+P) / 最終決裁(超必殺)= superfireball
+  // kira さんの brave-fighters から:タカハシ(ID は takahashi_k)。営業・敏腕・ギャグ好き。ため入力(charge)。絵は kira さんの画像(takahashi_k_sheet)
+  //   CARD SHOT 名刺(←ため→+P)・TEIJI SLIDE 定時スライド(←ため→+K。下段)・PUN BOMB ダジャレ(↓ため→+P。笑い声の吹き出し)・
+  //   CLOSING 成約アッパー(↓ため↑+P)・超必殺 FINAL APPROVAL 最終決裁(名刺の嵐)
   takahashi_k: {
-    name: 'TAKAHASHI K',
+    name: 'TAKAHASHI',
     stage: 'tokyo', tag: 'BRAVE',
     sprite: 'takahashi_k',
     body: {},
@@ -193,14 +175,13 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['superfireball', 'uppercut', 'tackle', 'fireball'],
-    overrides: { superfireball: { title: 'FINAL APPROVAL' } }
+    specials: ['finalapproval', 'cardshot', 'slide', 'punbomb', 'uppercut'],
+    overrides: { uppercut: { label: 'CLOSING', command: 'flashkick', damage: 14 } }
   },
-  // kira さんの brave-fighters から:ケンタロウ = ISHII(ID は ishii_k)。ヒーロー・バランス型。絵は kira さんの画像(ishii_k_sheet。社内用)
-  //   固有技は、kira さんの技に近いこちらの技で代用している
-  //     ヒーローショット(↓↘→+P)= fireball / ライジングフィスト(→↓↘+P)= uppercut / ブレイブキック(中段の蹴り)= flyKick(→↓↘+K) / ブレイブインパクト(超必殺)= superfireball
+  // kira さんの brave-fighters から:ケンタロウ = ISHII(ID は ishii_k)。アプリケーションエンジニア・登山・淡泊・ドライ。ため入力(charge)。絵は kira さんの画像(ishii_k_sheet。社内用)
+  //   SNOWBALL 雪玉(←ため→+P)・CRAMPON アイゼンキック(←ため→+K。踏み込みの飛び蹴り)・ICE AXE ピッケル(↓ため↑+P)・SUMMIT 山頂(↓ため↑+K。高く跳ぶ)・超必殺 AVALANCHE 雪崩
   ishii_k: {
-    name: 'ISHII K',
+    name: 'ISHII',
     stage: 'scramble', tag: 'BRAVE',
     sprite: 'ishii_k',
     body: {},
@@ -210,7 +191,11 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['superfireball', 'uppercut', 'flyKick', 'fireball'],
-    overrides: { superfireball: { title: 'BRAVE IMPACT' } }
+    specials: ['avalanche', 'snowball', 'flyKick', 'uppercut', 'flashkick'],
+    overrides: {
+      flyKick: { label: 'CRAMPON', command: 'sonic', damage: 12 },
+      uppercut: { label: 'ICE AXE', command: 'flashkick', damage: 14 },
+      flashkick: { label: 'SUMMIT', launch: { vy: -8.6, vx: 1.0 }, damage: 13 }
+    }
   },
 };

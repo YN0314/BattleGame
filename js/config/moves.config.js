@@ -25,6 +25,10 @@
 //   knockdown      : true なら、当たった相手はダウンする
 //   hitbox         : 攻撃判定の箱。足元の中央が原点で、右向きの場合の座標(左向きは自動で反転)。yは上が負
 //   cancel         : 'special' = 当てた(ガードされた)あと、必殺技・超必殺技の入力で硬直を打ち切って出せる / 'super' = 超必殺技だけ
+//   gain           : 自分を回復する技(一服・応援・やさしさ)。{ health: 体力, meter: ゲージ } が、startup のフレームで増える。当たり判定はなく、出している間は無防備
+//   launch.vx      : 負の値にすると、後ろへ跳ぶ(当たり判定のない技に付けると、身をかわす技になる。invuln で無敵の長さ)
+//   projectile の追加項目: look(見た目。renderer.js の LOOKS)/ vy・gravity(山なりに飛ぶ)/ life(消えるまでのフレーム)/ spread(数発に広がる)
+//   cost の付いた throw : 投げの超必殺技(ゲージを消費して、世界が止まる演出が入る)
 //   hitbox の配列 : [{ t, x, y, w, h }, ...] と書くと、判定が出てから t フレーム目以降はその箱に切り替わる(技の途中で伸びる)
 //   level          : ガードのされ方
 //                    'high' = 上段(立ちガードのみ可) / 'low' = 下段(しゃがみガードのみ可) / 'mid' = 中段(どちらでも可)
@@ -296,5 +300,375 @@ Game.Config.moves = {
       damage: 10, hitstun: 17, knockback: 2.6, hitstop: 6,
       blockstun: 13, blockKnockback: 2.2, level: 'mid'
     }
+  },
+
+  // ======================================================================================================
+  // ---- 社内メンバー専用の技(2026-12-01。docs/CharacterSetup.md の特徴から) ----
+  //   コマンドの種類:command=コマンド入力(↓↘→ など) / charge=ため入力。どのキャラがどれを使うかは characters.config.js
+  //   名前が同じ技(uppercut・flashkick・flyKick)は、キャラごとに overrides で名前・コマンド・数値を変えて使う
+  // ======================================================================================================
+
+  // ---- IMAI(社長・誤記に強い):all(コマンド・ため・投げ)----
+  // 決裁印:↓↘→+パンチ。ゆっくり大きく飛ぶ重い一撃(決裁は重い)
+  stamp: {
+    label: 'STAMP',
+    cancel: 'super',
+    special: true, command: 'fireball', pose: 'fireball',
+    startup: 15, active: 0, recovery: 28,
+    projectile: {
+      look: 'stamp', speed: 2.6, offsetX: 22, offsetY: -34, w: 18, h: 18,
+      damage: 13, hitstun: 21, knockback: 3.4, hitstop: 8,
+      blockstun: 16, blockKnockback: 2.8, level: 'mid'
+    }
+  },
+  // 赤ペン訂正:←ため→+キック。誤記を見逃さない、細く速い赤い線
+  redpen: {
+    label: 'RED PEN',
+    cancel: 'super',
+    special: true, command: 'sonic', button: 'kick', pose: 'fireball',
+    startup: 8, active: 0, recovery: 18,
+    projectile: {
+      look: 'pen', speed: 6.6, offsetX: 20, offsetY: -33, w: 18, h: 6,
+      damage: 6, hitstun: 14, knockback: 2.0, hitstop: 4,
+      blockstun: 10, blockKnockback: 1.6, level: 'mid'
+    }
+  },
+  // 解雇:←↙↓↘→+パンチ(コマンド投げ)。淡々と告げる(IMAI は slam の絵がないので throw の絵を使う)
+  fired: {
+    label: 'FIRED',
+    throw: true, command: 'slam', pose: 'throw',
+    needClose: 66, range: 48, grabDist: 24,
+    liftStart: 6, lift: 22, hitFrame: 16, frames: 48, whiffFrames: 30,
+    damage: 20, hitstun: 24, knockback: 1.4, hitstop: 12, knockdown: true,
+    blockstun: 0, blockKnockback: 0, level: 'throw'
+  },
+  // 企業買収(超必殺・飛び道具):↓↘→↓↘→+パンチ。巨大な決裁印が、小さな印を従えて進む
+  takeover: {
+    label: 'TAKEOVER',
+    special: true, command: 'superfireball', pose: 'fireball',
+    cost: 100, noMeter: true, title: 'TAKEOVER', chip: 0.2,
+    startup: 14, active: 0, recovery: 34, invuln: 14,
+    projectile: {
+      look: 'stamp', speed: 3.4, offsetX: 24, offsetY: -34, w: 46, h: 36, big: true,
+      damage: 36, hitstun: 30, knockback: 4.0, hitstop: 12, knockdown: true,
+      blockstun: 22, blockKnockback: 3.4, level: 'mid', chip: 0.2, noMeter: true
+    }
+  },
+  // 組織再編(超必殺・投げ):←↙↓↘→を2回+パンチ。つかんだら離さない
+  restructure: {
+    label: 'RESTRUCTURE',
+    throw: true, command: 'superthrow', pose: 'throw',
+    cost: 100, noMeter: true, title: 'RESTRUCTURE',
+    needClose: 70, range: 50, grabDist: 24,
+    liftStart: 8, lift: 30, hitFrame: 24, frames: 64, whiffFrames: 34,
+    damage: 40, hitstun: 30, knockback: 2.0, hitstop: 16, knockdown: true,
+    blockstun: 0, blockKnockback: 0, level: 'throw'
+  },
+
+  // ---- TAKAHASHI(敏腕営業・ギャグ好き):charge ----
+  // 名刺ショット:←ため→+パンチ。速く、軽い
+  cardshot: {
+    label: 'CARD SHOT',
+    cancel: 'super',
+    special: true, command: 'sonic', pose: 'paperToss',
+    startup: 9, active: 0, recovery: 20,
+    projectile: {
+      look: 'card', speed: 5.6, offsetX: 20, offsetY: -32, w: 14, h: 8,
+      damage: 7, hitstun: 15, knockback: 2.4, hitstop: 5,
+      blockstun: 11, blockKnockback: 1.8, level: 'mid'
+    }
+  },
+  // 定時スライド:←ため→+キック。足元へ滑り込む下段(定時で帰るための全力)
+  slide: {
+    label: 'TEIJI SLIDE',
+    cancel: 'super',
+    special: true, command: 'sonic', button: 'kick', pose: 'tackle',
+    startup: 10, active: 14, recovery: 22, advance: 3.6,
+    damage: 13, hitstun: 22, knockback: 3.2, hitstop: 8,
+    blockstun: 15, blockKnockback: 2.8, knockdown: true,
+    hitbox: { x: 4, y: -14, w: 30, h: 14 }, level: 'low'
+  },
+  // ダジャレ:↓ため→+パンチ。笑い声(HA / HO)の吹き出しが、ゆっくり大きく飛ぶ
+  punbomb: {
+    label: 'PUN BOMB',
+    cancel: 'super',
+    special: true, command: 'lowsonic', pose: 'palmStrike',
+    startup: 14, active: 0, recovery: 30,
+    projectile: {
+      look: 'pun', speed: 2.1, offsetX: 20, offsetY: -34, w: 22, h: 16,
+      damage: 11, hitstun: 22, knockback: 3.0, hitstop: 8,
+      blockstun: 16, blockKnockback: 2.6, level: 'mid'
+    }
+  },
+  // 最終決裁(超必殺・飛び道具):↓↘→↓↘→+パンチ。名刺の嵐
+  finalapproval: {
+    label: 'FINAL APPROVAL',
+    special: true, command: 'superfireball', pose: 'overtime',
+    cost: 100, noMeter: true, title: 'FINAL APPROVAL', chip: 0.2,
+    startup: 14, active: 0, recovery: 34, invuln: 14,
+    projectile: {
+      look: 'card', speed: 3.8, offsetX: 24, offsetY: -34, w: 48, h: 34, big: true,
+      damage: 36, hitstun: 30, knockback: 4.0, hitstop: 12, knockdown: true,
+      blockstun: 22, blockKnockback: 3.4, level: 'mid', chip: 0.2, noMeter: true
+    }
+  },
+
+  // ---- KOSHIKA(営業・人事・キッチンカー・タバコ):command ----
+  // フライパン:↓↘→+パンチ。山なりに飛ぶ(近い相手の頭の上を越え、中間の距離に落ちる)
+  fryingpan: {
+    label: 'FRYING PAN',
+    cancel: 'super',
+    special: true, command: 'fireball', pose: 'briefcase',
+    startup: 16, active: 0, recovery: 28,
+    projectile: {
+      look: 'pan', speed: 3.3, vy: -3.4, gravity: 0.2, offsetX: 16, offsetY: -36, w: 18, h: 14,
+      damage: 12, hitstun: 20, knockback: 3.2, hitstop: 7,
+      blockstun: 15, blockKnockback: 2.6, level: 'mid'
+    }
+  },
+  // 煙:↓↘→+キック。ゆっくり漂う煙。威力は小さいが、長くその場に残って近づきにくくする
+  smoke: {
+    label: 'SMOKE',
+    cancel: 'super',
+    special: true, command: 'fireball', button: 'kick', pose: 'idle',
+    startup: 14, active: 0, recovery: 16,
+    projectile: {
+      look: 'smoke', speed: 1.4, life: 110, offsetX: 14, offsetY: -36, w: 30, h: 24,
+      damage: 5, hitstun: 12, knockback: 1.4, hitstop: 4,
+      blockstun: 8, blockKnockback: 1.0, level: 'mid'
+    }
+  },
+  // キッチンカーの突進:↓↙←+キック。重く、大きく進む
+  delivery: {
+    label: 'DELIVERY',
+    cancel: 'super',
+    special: true, command: 'reverse', button: 'kick', pose: 'tackle',
+    startup: 12, active: 14, recovery: 26, advance: 3.8,
+    damage: 16, hitstun: 24, knockback: 3.6, hitstop: 9,
+    blockstun: 17, blockKnockback: 3.0, knockdown: true,
+    hitbox: { x: 2, y: -40, w: 28, h: 36 }, level: 'mid'
+  },
+  // 一服:↓↙←+パンチ。体力とゲージが少し増える。出している間は無防備(KOSHIKA・SASAKI)
+  smokebreak: {
+    label: 'SMOKE BREAK',
+    special: true, command: 'reverse', pose: 'crouch',
+    startup: 12, active: 0, recovery: 40,
+    gain: { meter: 40, health: 4 }
+  },
+  // キッチンカー(超必殺・飛び道具):↓↘→↓↘→+パンチ。白いバンが、画面を横切る
+  foodtruck: {
+    label: 'FOOD TRUCK',
+    special: true, command: 'superfireball', pose: 'fireball',
+    cost: 100, noMeter: true, title: 'FOOD TRUCK', chip: 0.2,
+    startup: 14, active: 0, recovery: 34, invuln: 14,
+    projectile: {
+      look: 'truck', speed: 3.6, offsetX: 28, offsetY: -18, w: 46, h: 32, big: true,
+      damage: 36, hitstun: 30, knockback: 4.2, hitstop: 12, knockdown: true,
+      blockstun: 22, blockKnockback: 3.4, level: 'mid', chip: 0.2, noMeter: true
+    }
+  },
+
+  // ---- MATSUZAKI(優しい・厳しい・かわいいもの好き):charge ----
+  // ぬいぐるみ:←ため→+パンチ。山なりに飛ぶ
+  plushtoss: {
+    label: 'PLUSH TOSS',
+    cancel: 'super',
+    special: true, command: 'sonic', pose: 'paperToss',
+    startup: 12, active: 0, recovery: 24,
+    projectile: {
+      look: 'plush', speed: 3.0, vy: -3.0, gravity: 0.17, offsetX: 16, offsetY: -34, w: 16, h: 16,
+      damage: 9, hitstun: 18, knockback: 2.8, hitstop: 6,
+      blockstun: 13, blockKnockback: 2.2, level: 'mid'
+    }
+  },
+  // 厳しい指導:←ため→+キック。踏み込んで、まっすぐ打つ(厳しい面)
+  strict: {
+    label: 'STRICT',
+    cancel: 'super',
+    special: true, command: 'sonic', button: 'kick', pose: 'straight',
+    startup: 11, active: 6, recovery: 22, advance: 3.0,
+    damage: 15, hitstun: 22, knockback: 3.4, hitstop: 8,
+    blockstun: 15, blockKnockback: 2.8, knockdown: true,
+    hitbox: { x: 8, y: -43, w: 30, h: 11 }, level: 'mid'
+  },
+  // やさしさ:↓ため↑+パンチ。両手を広げて、体力とゲージが増える(優しい面)。出している間は無防備
+  cuddle: {
+    label: 'CUDDLE',
+    special: true, command: 'flashkick', pose: 'throw',
+    startup: 14, active: 0, recovery: 38,
+    gain: { meter: 25, health: 8 }
+  },
+  // 愛の鞭(超必殺・投げ):←↙↓↘→を2回+パンチ。抱きしめてから、叩きつける
+  toughlove: {
+    label: 'TOUGH LOVE',
+    throw: true, command: 'superthrow', pose: 'slam',
+    cost: 100, noMeter: true, title: 'TOUGH LOVE',
+    needClose: 70, range: 50, grabDist: 24,
+    liftStart: 8, lift: 30, hitFrame: 22, frames: 62, whiffFrames: 34, poseAt: [0, 8, 22, 34],
+    damage: 40, hitstun: 30, knockback: 1.6, hitstop: 16, knockdown: true,
+    blockstun: 0, blockKnockback: 0, level: 'throw'
+  },
+
+  // ---- ISHII(登山・ドライ):charge ----
+  // 雪玉:←ため→+パンチ
+  snowball: {
+    label: 'SNOWBALL',
+    cancel: 'super',
+    special: true, command: 'sonic', pose: 'paperToss',
+    startup: 10, active: 0, recovery: 22,
+    projectile: {
+      look: 'snow', speed: 4.4, offsetX: 20, offsetY: -30, w: 14, h: 12,
+      damage: 9, hitstun: 17, knockback: 2.6, hitstop: 6,
+      blockstun: 12, blockKnockback: 2.2, level: 'mid'
+    }
+  },
+  // 雪崩(超必殺・飛び道具):↓↘→↓↘→+パンチ。大小の雪の塊がなだれ込む
+  avalanche: {
+    label: 'AVALANCHE',
+    special: true, command: 'superfireball', pose: 'overtime',
+    cost: 100, noMeter: true, title: 'AVALANCHE', chip: 0.2,
+    startup: 14, active: 0, recovery: 34, invuln: 14,
+    projectile: {
+      look: 'snow', speed: 3.8, offsetX: 24, offsetY: -30, w: 52, h: 40, big: true,
+      damage: 36, hitstun: 30, knockback: 4.2, hitstop: 12, knockdown: true,
+      blockstun: 22, blockKnockback: 3.4, level: 'mid', chip: 0.2, noMeter: true
+    }
+  },
+
+  // ---- NAKANO(インフラ・ムードメーカー・子持ち・タバコ):charge ----
+  // パケット:←ため→+パンチ。水色の四角がつながって飛ぶ。速い
+  packet: {
+    label: 'PACKET',
+    cancel: 'super',
+    special: true, command: 'sonic', pose: 'fireball',
+    startup: 8, active: 0, recovery: 18,
+    projectile: {
+      look: 'packet', speed: 6.0, offsetX: 20, offsetY: -33, w: 14, h: 8,
+      damage: 6, hitstun: 14, knockback: 2.0, hitstop: 4,
+      blockstun: 10, blockKnockback: 1.6, level: 'mid'
+    }
+  },
+  // 負荷分散:←ため→+キック。3方向に広がるパケット(冗長構成)
+  balancer: {
+    label: 'BALANCER',
+    cancel: 'super',
+    special: true, command: 'sonic', button: 'kick', pose: 'fireball',
+    startup: 12, active: 0, recovery: 26,
+    projectile: {
+      look: 'packet', speed: 3.8, offsetX: 20, offsetY: -33, w: 12, h: 8,
+      spread: [{ vy: -1.0, dy: -3 }, { vy: 0, dy: 0 }, { vy: 1.1, dy: 3 }],
+      damage: 5, hitstun: 13, knockback: 1.8, hitstop: 4,
+      blockstun: 9, blockKnockback: 1.4, level: 'mid'
+    }
+  },
+  // 応援:↓ため↑+パンチ。こぶしを突き上げて、ゲージが増える(ムードメーカー)。出している間は無防備
+  cheerup: {
+    label: 'CHEER UP',
+    special: true, command: 'flashkick', pose: 'uppercut',
+    startup: 10, active: 0, recovery: 34,
+    gain: { meter: 50, health: 3 }
+  },
+  // DDoS攻撃(超必殺・飛び道具):↓↘→↓↘→+パンチ。大量のパケット
+  ddos: {
+    label: 'DDOS',
+    special: true, command: 'superfireball', pose: 'fireball',
+    cost: 100, noMeter: true, title: 'DDOS', chip: 0.2,
+    startup: 14, active: 0, recovery: 34, invuln: 14,
+    projectile: {
+      look: 'packet', speed: 4.0, offsetX: 24, offsetY: -34, w: 50, h: 34, big: true,
+      damage: 36, hitstun: 30, knockback: 4.0, hitstop: 12, knockdown: true,
+      blockstun: 22, blockKnockback: 3.4, level: 'mid', chip: 0.2, noMeter: true
+    }
+  },
+
+  // ---- SASAKI(真面目・引っ込み思案・頑張り屋・タバコ):command ----
+  // ホットフィックス:↓↘→+パンチ。緑の文字のコード画面が飛ぶ
+  hotfix: {
+    label: 'HOTFIX',
+    cancel: 'super',
+    special: true, command: 'fireball', pose: 'paperToss',
+    startup: 12, active: 0, recovery: 22,
+    projectile: {
+      look: 'code', speed: 4.0, offsetX: 20, offsetY: -32, w: 18, h: 14,
+      damage: 10, hitstun: 18, knockback: 3.0, hitstop: 6,
+      blockstun: 14, blockKnockback: 2.4, level: 'mid'
+    }
+  },
+  // 頑張りの突進:↓↘→+キック。体ごと、まっすぐ
+  tryhard: {
+    label: 'TRY HARD',
+    cancel: 'super',
+    special: true, command: 'fireball', button: 'kick', pose: 'tackle',
+    startup: 12, active: 12, recovery: 24, advance: 3.4,
+    damage: 16, hitstun: 24, knockback: 3.4, hitstop: 9,
+    blockstun: 17, blockKnockback: 2.8, knockdown: true,
+    hitbox: { x: 2, y: -40, w: 26, h: 36 }, level: 'mid'
+  },
+  // 引っ込み:↓↙←+キック。後ろへ跳んで、身をかわす(出始めは無敵。攻撃はしない)
+  hide: {
+    label: 'HIDE',
+    special: true, command: 'reverse', button: 'kick', pose: 'jump',
+    startup: 2, active: 0, recovery: 0, invuln: 16,
+    launch: { vy: -5.2, vx: -2.8 }, landRecovery: 6
+  },
+  // 行進(超必殺・投げ):←↙↓↘→を2回+パンチ。休まず、おわらない
+  deathmarch: {
+    label: 'DEATH MARCH',
+    throw: true, command: 'superthrow', pose: 'slam',
+    cost: 100, noMeter: true, title: 'DEATH MARCH',
+    needClose: 70, range: 50, grabDist: 24,
+    liftStart: 8, lift: 28, hitFrame: 22, frames: 62, whiffFrames: 34, poseAt: [0, 8, 22, 34],
+    damage: 42, hitstun: 30, knockback: 1.4, hitstop: 16, knockdown: true,
+    blockstun: 0, blockKnockback: 0, level: 'throw'
+  },
+
+  // ---- KIRA(投資好き・声が通る・かっこいい):charge ----
+  // コイン:←ため→+パンチ。回る硬貨を、指ではじく
+  coinshot: {
+    label: 'COIN SHOT',
+    cancel: 'super',
+    special: true, command: 'sonic', pose: 'paperToss',
+    startup: 9, active: 0, recovery: 20,
+    projectile: {
+      look: 'coin', speed: 6.2, offsetX: 20, offsetY: -32, w: 12, h: 12,
+      damage: 7, hitstun: 15, knockback: 2.2, hitstop: 5,
+      blockstun: 11, blockKnockback: 1.8, level: 'mid'
+    }
+  },
+  // 声:←ため→+キック。縦に広い音の波(通る声)。当たると大きく押し返す
+  voice: {
+    label: 'VOICE',
+    cancel: 'super',
+    special: true, command: 'sonic', button: 'kick', pose: 'fireball',
+    startup: 13, active: 0, recovery: 26,
+    projectile: {
+      look: 'voice', speed: 3.4, offsetX: 16, offsetY: -34, w: 14, h: 34,
+      damage: 9, hitstun: 20, knockback: 4.2, hitstop: 6,
+      blockstun: 14, blockKnockback: 3.6, level: 'mid'
+    }
+  },
+  // 暴騰(超必殺・飛び道具):↓↘→↓↘→+パンチ。巨大なコイン
+  bullrun: {
+    label: 'BULL RUN',
+    special: true, command: 'superfireball', pose: 'fireball',
+    cost: 100, noMeter: true, title: 'BULL RUN', chip: 0.2,
+    startup: 14, active: 0, recovery: 34, invuln: 14,
+    projectile: {
+      look: 'coin', speed: 4.2, offsetX: 24, offsetY: -34, w: 44, h: 44, big: true,
+      damage: 36, hitstun: 30, knockback: 4.0, hitstop: 12, knockdown: true,
+      blockstun: 22, blockKnockback: 3.4, level: 'mid', chip: 0.2, noMeter: true
+    }
+  },
+
+  // ---- NAKAGAWA(真面目・技術好き):command ----
+  // コミット:↓↙←+パンチ。踏み込んで、まっすぐ打つ(変更を確定させる)
+  commit: {
+    label: 'COMMIT',
+    cancel: 'super',
+    special: true, command: 'reverse', pose: 'straight',
+    startup: 10, active: 6, recovery: 20, advance: 3.2,
+    damage: 15, hitstun: 22, knockback: 3.4, hitstop: 8,
+    blockstun: 15, blockKnockback: 2.8, knockdown: true,
+    hitbox: { x: 8, y: -43, w: 28, h: 11 }, level: 'mid'
   }
 };

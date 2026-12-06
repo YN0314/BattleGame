@@ -149,6 +149,11 @@
           fi.techEvent = null;
         }
         if (fi.dizzyEvent) { fi.dizzyEvent = false; Game.Core.Sound.play('dizzy'); }   // 気絶
+        if (fi.gainEvent) {                               // 回復する技(一服・応援・やさしさ)が効いた:きらめきと音
+          const g = fi.gainEvent; fi.gainEvent = null;
+          E.spawnGuard(g.x - 7, g.y); E.spawnGuard(g.x + 7, g.y - 5); E.spawnGuard(g.x, g.y - 11);
+          Game.Core.Sound.play('ready');
+        }
         const before = fi.chargeReady.length;             // ため完了の表示と合図
         fi.chargeReady = resolve ? fi.chargeStatus() : [];
         if (fi.chargeReady.length > before) Game.Core.Sound.play('charge');
@@ -156,7 +161,8 @@
       f.forEach(function (fi) {
         if (fi.superEvent) { Battle.startFlash(fi.superEvent); fi.superEvent = null; }
       });
-      Game.Logic.Physics.separate(f[0], f[1]);
+      // 押し合い。投げでつかんでいる間は行わない(つかんだ位置は体の幅より近いので、押し合うと、投げる側が毎フレーム後ろへ押されてずれていく)
+      if (f[0].state !== 'thrown' && f[1].state !== 'thrown') Game.Logic.Physics.separate(f[0], f[1]);
 
       // のけぞり中のキャラが画面端で動けないとき、攻撃側を押し返す
       // (離れた位置からの飛び道具などで相手を押してしまわないよう、近いときだけ)
@@ -197,7 +203,8 @@
     // 超必殺技の発動演出:世界を止め、画面を暗くして技名を出す
     startFlash: function (ev) {
       const len = Game.Config.game.superFlashFrames;
-      this.flash = { frame: 0, len: len, title: ev.move.title || 'SUPER', owner: ev.owner.index };
+      this.flash = { frame: 0, len: len, title: ev.move.title || 'SUPER', owner: ev.owner.index,
+        char: ev.owner.char.id, palette: ev.owner.palette, tag: ev.owner.char.name };    // カットインに出すキャラ
       this.hitstop = Math.max(this.hitstop, len);
       Game.Core.Sound.play('super');
     },
