@@ -217,6 +217,9 @@ Game.Data.Looks.matsuzaki_v = vecLook(
       g: '#efe9de', G: '#c9bfaf', gh: '#fbf6ec', pr: '#d9ae6a', pr2: '#5d6f60', t: '#1b1b20', T: '#0d0d11', th: '#34343c', x: '#17171c', X: '#09090c', xh: '#46464f' })
   ]);
 
+// 1P・2Pで同じコート姿のシートを使い、画像やポーズがなければ matsuzaki_v で補う。
+Game.Data.Looks.matsuzaki_coat = { style: 'sheet', sheet: 'matsuzaki_sheet', fallback: 'matsuzaki_v', palettes: Game.Data.Looks.matsuzaki_v.palettes };
+
 // nakano:短く整えた髪(横に流す)、細いハーフリムのメガネ、控えめな笑顔。白と灰の縞のシャツ(袖まくり・胸ポケット)、紺のパンツ、クリーム色のスニーカー
 Game.Data.Looks.nakano_v = vecLook(
   { hair: 'swept', glasses: 'half', glassW: 24, glassH: 12, glassLine: 1.2, faceN: 2.5, faceRx: 30, faceRy: 34, headScale: 0.97, eyeK: 0.62, calm: true, smile: true, mouthClosed: true, browW: 2.1,
