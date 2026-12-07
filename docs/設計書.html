@@ -1265,6 +1265,15 @@ pre code { padding:0; background:none; }
 <li>確認: 全9キャラの通常投げと、投げの必殺技・超必殺技(IMAI の RESTRUCTURE・FIRED、MATSUZAKI の TOUGH LOVE、SASAKI の DEATH MARCH)を、画面の中央と左右の壁際、左向き・右向きで調べた。どの場合も、投げた側の位置は、つかむ前から変わらない。相手は、投げた先まで飛ぶ。壁際でも、投げた側は押し返されない。つかんでいるときの絵も、画面で確認した。</li>
 <li>確認(つづき): スモークテスト、画面の流れのテストで、エラーなし。入力の判定のテスト(技コマンドが出るか)の結果は、投げの修正の前後で変わらない。</li>
 </ul>
+<h3 id="11b62-merge-conflict-2026-12-07">11b.62 ブランチ develop/nakano-01 に main をマージしたときの競合の解決(2026-12-07)</h3>
+<ul>
+<li>状況: <code>develop/nakano-01</code>(NAKANO のキャラデザイン変更、8b1dd88)に <code>main</code>(キャラクター別技追加、fdbbab1。11b.57〜11b.61 の内容)をマージしたところ、<code>js/data/sprites.js</code> と <code>js/render/portrait.js</code> の2ファイルで競合した。ほかの17ファイルは自動でまとまっていた。</li>
+<li>競合の中身(<code>sprites.js</code>): 自動生成の絵を描いてキャッシュに入れる行を、両方が変えていた。<code>main</code> は描く前に持ち物を差し替える処理(<code>L.held</code>。KOSHIKA のフライパンなど、11b.58)を足し、<code>develop/nakano-01</code> は描いた絵に実際の見た目の名前(<code>spriteLook</code>。画像が読めずに代わりの絵で描いたときは、代わりの見た目の名前)を付けていた。両方を残し、持ち物を差し替えてから描き、<code>spriteLook</code> を付ける形にした。画像シートの絵(<code>paintSheet</code>)の <code>cv.spriteLook</code> は、自動でまとまっていた。</li>
+<li>競合の中身(<code>portrait.js</code>): 顔アイコンの頭の位置を引く行を、両方が変えていた。<code>main</code> はこの処理を関数 <code>spriteHead</code> にまとめ、上半身(11b.55)でも使うようにし、<code>develop/nakano-01</code> は頭の位置を <code>thumb.heads[img.spriteLook]</code> で引くようにしていた。<code>main</code> の形(<code>spriteHead</code>)を採り、その中で <code>thumb.heads[img.spriteLook || ch.sprite]</code> と引くようにした。代わりの絵で描いたときも、その絵の頭の位置で切り出せる。顔アイコンと上半身の両方に効く。</li>
+<li>git: 2ファイルを <code>git add</code> して、競合を解決済みにした。マージのコミットはしていない(<code>git commit</code> で完了する)。</li>
+<li>確認: 9人全員(1P・2P)の顔アイコンと上半身、全見た目・全ポーズの絵(1746枚)と待機の呼吸の中間段階、NAKANO 対 全9キャラの対戦(CPU、400フレームずつ)、タイトル → 選択の流れで、エラーなし。全キャラの絵に <code>spriteLook</code> が付くこと(NAKANO は <code>nakano_striped</code>)、選択画面と対戦画面(NAKANO 対 KOSHIKA)の表示を、画面で確認した。</li>
+<li>戻すとき: 競合を解決する前の2ファイル(競合の印つき)と設計書は <code>Claude outputs\before_merge_conflict</code> にある。</li>
+</ul>
 </main>
 <script>
 document.querySelectorAll('table').forEach(t => {

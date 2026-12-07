@@ -1138,6 +1138,7 @@
     }
     cv.originX = Math.round(fr.ox * k);
     cv.originY = Math.round(fr.oy * k);
+    cv.spriteLook = lk;
     if (sf.def.face) cv.face = [sf.def.face[0] * k, sf.def.face[1] * k, sf.def.face[2] * k];   // 顔の位置(足元からの右・上・大きさ。顔アイコン用)
     return cv;
   }
@@ -1235,7 +1236,9 @@
           const fx = pose.d.fx.map(function (x) { return (x === 'paperHeld' || x === 'caseHeld') ? L.held[name] : x; });
           pose.d = Object.assign({}, pose.d, { fx: fx });
         }
-        cache[key] = paint(pose, L.palettes[palette], L.style, L.opts);
+        const img = paint(pose, L.palettes[palette], L.style, L.opts);
+        img.spriteLook = lk;                      // フォールバックした場合は、実際に描いた見た目の名前
+        cache[key] = img;
       }
       return cache[key];
     },
