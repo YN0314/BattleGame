@@ -1,5 +1,9 @@
-// 飛び道具(波動拳風)。まっすぐ飛び、相手に当たるか画面外に出ると消える。
-// 同じ持ち主の飛び道具は同時に1発まで。違う持ち主の飛び道具同士は相殺する。
+// 飛び道具(波動拳風)。相手に当たるか画面外に出ると消える。
+// 同じ持ち主の飛び道具は同時に1発まで(広がる弾 spread は、1回の技で出た数まとめて1発とみなす)。違う持ち主の飛び道具同士は相殺する。
+//   def の項目(moves.config.js の projectile):
+//     vy / gravity : 縦の初速と、毎フレーム足す重さ。vy を上向き(負)、gravity を正にすると山なりに飛び、地面に落ちると消える
+//     life         : この長さ(フレーム)で消える(煙のように、その場にとどまるもの用)
+//     spread       : [{ vy, dy }, ...] と書くと、1回の技で、この数だけ弾が出る(vy=縦の初速、dy=出る高さのずれ)
 (function () {
   'use strict';
 
@@ -18,6 +22,7 @@
       this.x = owner.x + this.dir * def.offsetX * s;
       this.y = owner.y + def.offsetY * s;
       this.vx = this.dir * def.speed;
+      this.vy = def.vy || 0;
       this.age = 0;
       this.dead = false;
     }
@@ -27,7 +32,13 @@
   }
 
   function spawn(owner, def) {
-    list.push(new Projectile(owner, def));
+    if (!def.spread) { list.push(new Projectile(owner, def)); return; }
+    def.spread.forEach(function (sp) {                    // 広がる弾:1回の技で、数発をまとめて出す
+      const p = new Projectile(owner, def);
+      p.vy = sp.vy || 0;
+      p.y += (sp.dy || 0) * (owner.char.scale || 1);
+      list.push(p);
+    });
   }
 
   function countFor(owner) {
@@ -36,10 +47,15 @@
 
   function update() {
     const W = Game.Config.display.width;
+    const floorY = Game.Config.display.floorY;
     list.forEach(function (p) {
       p.x += p.vx;
+      if (p.def.gravity) { p.vy += p.def.gravity; }
+      p.y += p.vy;
       p.age++;
-      if (p.x < -24 || p.x > W + 24) p.dead = true;
+      if (p.x < -24 || p.x > W + 24 || p.y < -40) p.dead = true;
+      if (p.def.life && p.age >= p.def.life) p.dead = true;
+      if ((p.vy > 0 || p.def.gravity) && p.y >= floorY - 1) p.dead = true;      // 地面に落ちた(山なりの弾)
     });
     for (let i = list.length - 1; i >= 0; i--) {
       if (list[i].dead) list.splice(i, 1);

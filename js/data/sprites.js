@@ -672,6 +672,23 @@
               return (ax > 2.8 || ay > 3.8) ? 'o' : 'w';
             });
           });
+        } else if (name === 'panHeld') {                  // 振りかぶったフライパン(KOSHIKA)
+          const c = p.handF;
+          R.capsule([c[0] - 1, c[1] - 1], [c[0] + 9, c[1] - 7], 0.9, 0.9, 'c', 'C', 0);
+          R.circle([c[0] - 3, c[1] + 1], 5.2, 'o', null, 0);
+          R.circle([c[0] - 3, c[1] + 1], 4.4, 'f', null, 0);
+          R.circle([c[0] - 4, c[1] + 0.2], 2.6, 'm', null, 0);
+        } else if (name === 'plushHeld') {                // 手にしたぬいぐるみ(MATSUZAKI)
+          const c = [p.handF[0] + 1, p.handF[1] - 2];
+          [-3.4, 3.4].forEach(function (ox) { R.circle([c[0] + ox, c[1] - 4], 2.0, 'o', null, 0); R.circle([c[0] + ox, c[1] - 4], 1.3, 'c', null, 0); });
+          R.circle(c, 5.0, 'o', null, 0);
+          R.circle(c, 4.2, 'c', 'C', 0.4);
+          R.circle([c[0], c[1] + 1.4], 2.0, 'w', null, 0);
+          R.circle([c[0] - 1.7, c[1] - 0.9], 0.55, 'o', null, 0);
+          R.circle([c[0] + 1.7, c[1] - 0.9], 0.55, 'o', null, 0);
+        } else if (name === 'coinHeld') {                 // 指ではじくコイン(KIRA)
+          const c = [p.handF[0] + 3, p.handF[1] - 3.4];
+          R.circle(c, 2.9, 'o', null, 0); R.circle(c, 2.2, 'c', null, 0); R.circle([c[0] - 0.6, c[1] - 0.6], 0.9, 'w', null, 0);
         } else if (name === 'papers') {                   // 撒き散らされる書類
           [[8, -9, 0.3], [14, 2, -0.4], [-2, -12, -0.2], [20, -6, 0.5], [4, 6, 0.1], [24, 4, -0.3]].forEach(function (o) {
             const cx = p.chest[0] + o[0], cy = p.chest[1] + o[1];
@@ -1070,8 +1087,29 @@
     return { def: def, fr: list[f], index: f };
   }
 
+  // 待機のコマが1枚しかない画像の見た目に、呼吸のような動き(腰から上が、ゆっくり伸び縮みする)を足す。
+  //   設定: display.config.js の anim.sheetIdle { frames: 1周のコマ数, rise: 頭の上がる高さ(ゲーム単位), hip: 動かない腰の高さ, top: 頭の高さ }。
+  //   見た目ごとに Looks[名前].idleMotion = { rise: … } で上書き、false で止められる。
+  //   待機のコマが2枚以上ある画像は、idleMotion を書いた見た目だけ(NAKAGAWA)、1枚目の絵にこの動きを足す。書いていなければ、描かれたコマをそのまま使う
+  function idleMotion(lk, sf) {
+    const L = Game.Data.Looks[lk];
+    if (!L || L.idleMotion === false || !sf) return null;
+    if (sf.def.frames.idle.length > 1 && !L.idleMotion) return null;
+    const base = (Game.Config.display.anim && Game.Config.display.anim.sheetIdle) || {};
+    const m = Object.assign({ frames: 4, rise: 1.6, hip: 22, top: 50 }, base, L.idleMotion || {});
+    return m.rise > 0 && m.frames > 1 ? m : null;
+  }
+  // frame(小数)→ 動きの段階(0 = 動いていない … 最大 = いちばん伸びた)。行きと帰りは同じ絵なので、折り返して数える
+  function idlePhase(frame, m) {
+    const Q = Math.max(1, (Game.Config.display.anim && Game.Config.display.anim.tweenSteps) || 1);
+    const total = m.frames * Q;
+    const ph = ((Math.floor(frame * Q + 1e-6) % total) + total) % total;
+    return Math.min(ph, total - ph);
+  }
+
   // 切り出した絵を、ゲームの細かさ(pixelScale)に合わせて拡大した画像にする(ドットはぼかさない)
-  function paintSheet(lk, name, frame, palette) {
+  //   motion = { m: idleMotion の設定, ph: idlePhase の段階 } のときは、腰から上を、段階に応じて上へ伸ばして描く
+  function paintSheet(lk, name, frame, palette, motion) {
     const imgs = sheetImgs[lk];
     const img = imgs && (imgs[palette] || imgs[0]);
     const sf = sheetFrame(lk, name, frame);
@@ -1082,7 +1120,22 @@
     cv.width = Math.max(1, Math.round(fr.w * k)); cv.height = Math.max(1, Math.round(fr.h * k));
     const cx = cv.getContext('2d');
     cx.imageSmoothingEnabled = false;
-    cx.drawImage(img, fr.x, fr.y, fr.w, fr.h, 0, 0, cv.width, cv.height);
+    if (motion && motion.ph > 0) {
+      const m = motion.m, total = m.frames * Math.max(1, (Game.Config.display.anim && Game.Config.display.anim.tweenSteps) || 1);
+      const lift = m.rise * RES * (1 - Math.cos(2 * Math.PI * motion.ph / total)) / 2;      // 頭がどれだけ上がるか(画像のドット)
+      const oy = Math.round(fr.oy * k);
+      const yHip = Math.round(oy - m.hip * RES), span = Math.max(1, m.hip * RES * ((m.top - m.hip) / m.hip));
+      // 腰から下は、そのまま
+      cx.drawImage(img, fr.x, fr.y + yHip / k, fr.w, fr.h - yHip / k, 0, yHip, cv.width, cv.height - yHip);
+      // 腰から上は、1行ずつ、上ほど大きく上へずらす(腰では 0、頭の高さで lift)
+      for (let y = 0; y < yHip; y++) {
+        const t = Math.min(1, Math.max(0, (yHip - (y + 0.5)) / span));
+        const src = Math.min(cv.height - 1, Math.round(y + lift * t));
+        cx.drawImage(img, fr.x, fr.y + src / k, fr.w, 1 / k, 0, y, cv.width, 1);
+      }
+    } else {
+      cx.drawImage(img, fr.x, fr.y, fr.w, fr.h, 0, 0, cv.width, cv.height);
+    }
     cv.originX = Math.round(fr.ox * k);
     cv.originY = Math.round(fr.oy * k);
     cv.spriteLook = lk;
@@ -1158,9 +1211,13 @@
       let lk = look || 'hero';
       let L = Game.Data.Looks[lk] || Game.Data.Looks.hero;
       if (L.style === 'sheet') {
-        const fl = Math.floor(frame);                // 画像の見た目は中間コマを持たない
-        const key0 = lk + ':' + name + ':' + fl + ':' + palette;
-        if (cache[key0] === undefined) cache[key0] = paintSheet(lk, name, fl, palette) || null;
+        const fl = Math.floor(frame);                // 画像の見た目は中間コマを持たない(待機の呼吸の動きだけは、中間の段階を持つ)
+        const sf0 = sheetFrame(lk, name, fl);
+        const im = name === 'idle' ? idleMotion(lk, sf0) : null;
+        const ph = im ? idlePhase(frame, im) : 0;
+        const fi = im ? 0 : fl;                      // 呼吸の動きは、1枚目の絵(動いていない姿)を土台にする
+        const key0 = lk + ':' + name + ':' + (sf0 ? (im ? 0 : sf0.index) : 'x') + ':' + (im ? 'm' + ph : '') + ':' + palette;   // 実際のコマ番号で数える(繰り返すポーズで、連番のまま増えないように)
+        if (cache[key0] === undefined) cache[key0] = paintSheet(lk, name, fi, palette, im ? { m: im, ph: ph } : null) || null;
         if (cache[key0]) return cache[key0];
         lk = L.fallback || 'hero';                 // 画像がない・そのポーズが定義されていないときは自動生成の絵
         L = Game.Data.Looks[lk];
@@ -1175,6 +1232,10 @@
         const dl = DETAIL[name];
         const di = rp.t < 0.5 ? rp.a : Math.min(rp.a + 1, poses[name].length - 1);   // 中間コマは近いほうの描き分けを使う
         const pose = dl ? Object.assign({}, rp.pose, { d: dl[di] || dl[rp.a] || {} }) : rp.pose;
+        if (L.held && L.held[name] && pose.d && pose.d.fx) {      // 持ち物の取り替え:書類・カバンの代わりに、この見た目の持ち物(フライパンなど)を持たせる
+          const fx = pose.d.fx.map(function (x) { return (x === 'paperHeld' || x === 'caseHeld') ? L.held[name] : x; });
+          pose.d = Object.assign({}, pose.d, { fx: fx });
+        }
         const img = paint(pose, L.palettes[palette], L.style, L.opts);
         img.spriteLook = lk;                      // フォールバックした場合は、実際に描いた見た目の名前
         cache[key] = img;
@@ -1194,6 +1255,13 @@
               for (let p = 0; p < Game.Data.Looks[lk].palettes.length; p++) self.get(name, f, p, lk);
             }
           });
+          const im = idleMotion(lk, sheetFrame(lk, 'idle', 0));       // 待機の呼吸の動き:途中の段階も、先に描いておく
+          if (im) {
+            const Q = Math.max(1, (Game.Config.display.anim && Game.Config.display.anim.tweenSteps) || 1);
+            for (let k = 0; k <= im.frames * Q / 2; k++) {
+              for (let p = 0; p < Game.Data.Looks[lk].palettes.length; p++) self.get('idle', k / Q, p, lk);
+            }
+          }
         });
       });
     },

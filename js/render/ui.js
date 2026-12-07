@@ -115,26 +115,62 @@
       stocks > 0 ? '#4ae0ff' : '#6a6a80', mirror ? 'right' : 'left', '#05050a');
   }
 
-  // 超必殺技の発動演出:画面を暗くして、技名の帯を流す
+  // 超必殺技の発動演出:画面を暗くして、技名の帯を流し、技を出すキャラの上半身を出す(カットイン)。
+  //   カットインは画面の横幅いっぱいに描き、キャラは、技を出した側(1P=左、2P=右)に寄せて立たせる。右側のキャラは左右を反転する
   function superFlash(ctx, scene) {
-    const D = Game.Config.display;
+    const D = Game.Config.display, W = D.width;
     const fl = scene.flash;
     const t = fl.frame / fl.len;
+    const left = fl.owner === 0;
     ctx.fillStyle = 'rgba(0,0,12,0.55)';
-    ctx.fillRect(0, 0, D.width, D.height);
+    ctx.fillRect(0, 0, W, D.height);
     const bandY = 74, bandH = 30;
     const slide = Math.max(0, 1 - fl.frame / 8);               // 最初の8フレームで帯が飛び込む
-    const dir = fl.owner === 0 ? -1 : 1;
-    const ox = Math.round(dir * slide * D.width);
-    ctx.fillStyle = fl.owner === 0 ? '#1c2a6a' : '#7a1c10';
-    ctx.fillRect(ox, bandY, D.width, bandH);
-    ctx.fillStyle = fl.owner === 0 ? '#79c6ff' : '#ffb347';
-    ctx.fillRect(ox, bandY, D.width, 2);
-    ctx.fillRect(ox, bandY + bandH - 2, D.width, 2);
-    Game.Render.Font.draw(ctx, fl.title, D.width / 2 + ox, bandY + 6, 3, '#ffffff', 'center', '#05050a');
+    const dir = left ? -1 : 1;
+    const ox = Math.round(dir * slide * W);
+    const pal = left ? ['#2c44a8', '#1c2a6a', '#0b1236'] : ['#b2301a', '#7a1c10', '#360a06'];   // 発動側が明るく、反対側へ暗くなる
+    const main = pal[1], edge = left ? '#79c6ff' : '#ffb347';
+    // カットインの背景:横幅いっぱいの帯(画面の上端近くから、技名の帯の下まで)。発動した側から飛び込む
+    const top = 4, bot = bandY + bandH + 2;
+    const cs = Math.max(0, 1 - fl.frame / 10), cox = Math.round(dir * cs * W);
+    const bw = 140, bh = 104, bx = left ? 4 : W - 4 - bw;     // キャラの枠:発動側の端に寄せる
+    ctx.save();
+    ctx.translate(cox, 0);
+    ctx.beginPath(); ctx.rect(0, top, W, bot - top); ctx.clip();
+    if (!left) { ctx.translate(W, 0); ctx.scale(-1, 1); }      // 以下は「左が発動側」として描く(右側のときは左右反転)
+    const g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, pal[0]); g.addColorStop(0.5, pal[1]); g.addColorStop(1, pal[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, top, W, bot - top);
+    ctx.fillStyle = edge; ctx.globalAlpha = 0.14;              // 斜めの流れ線(動く)
+    const shift = (fl.frame * 4) % 48;
+    for (let k = -2; k < 11; k++) {
+      const x0 = k * 48 + shift;
+      ctx.beginPath(); ctx.moveTo(x0, bot); ctx.lineTo(x0 + 14, bot); ctx.lineTo(x0 + 14 + 60, top); ctx.lineTo(x0 + 60, top); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 0.5; ctx.fillStyle = pal[0];             // キャラの後ろの、斜めの明るい面
+    ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(bw + 34, top); ctx.lineTo(bw + 4, bot); ctx.lineTo(0, bot); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = edge;
+    ctx.beginPath(); ctx.moveTo(bw + 34, top); ctx.lineTo(bw + 40, top); ctx.lineTo(bw + 10, bot); ctx.lineTo(bw + 4, bot); ctx.closePath(); ctx.fill();
+    ctx.fillRect(0, top, W, 2); ctx.fillRect(0, bot - 2, W, 2);
+    ctx.restore();
+    if (fl.char) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, top, W, bandY + bandH - top); ctx.clip();
+      ctx.translate(cox, 0);
+      Game.Render.Portrait.bust(ctx, fl.char, fl.palette || 0, bx, bandY + bandH - bh, bw, bh, !left);
+      ctx.restore();
+    }
+    ctx.fillStyle = main;
+    ctx.fillRect(ox, bandY, W, bandH);
+    ctx.fillStyle = edge;
+    ctx.fillRect(ox, bandY, W, 2);
+    ctx.fillRect(ox, bandY + bandH - 2, W, 2);
+    const tx = left ? (bw + W) / 2 : (W - bw) / 2;             // 技名は、キャラの反対側の空きの中央に出す
+    Game.Render.Font.draw(ctx, fl.title, tx + ox, bandY + 6, 3, '#ffffff', 'center', '#05050a');
+    if (fl.tag) Game.Render.Font.draw(ctx, fl.tag, left ? W - 6 + ox : 6 + ox, bandY + bandH + 5, 1, edge, left ? 'right' : 'left', '#05050a');
     if (t > 0.8) {                                             // 終わり際に白く光る
       ctx.fillStyle = 'rgba(255,255,255,' + ((t - 0.8) * 3).toFixed(2) + ')';
-      ctx.fillRect(0, 0, D.width, D.height);
+      ctx.fillRect(0, 0, W, D.height);
     }
   }
 
@@ -272,6 +308,10 @@
     if (m.active) st.push('ACTIVE ' + m.active);
     if (m.recovery) st.push('RECOVER ' + m.recovery);
     if (m.cost) st.push('GAUGE ' + m.cost);
+    if (m.gain) {                                                  // 回復・ゲージ増加の技
+      if (m.gain.health) st.push('HEAL +' + m.gain.health);
+      if (m.gain.meter) st.push('GAUGE +' + m.gain.meter);
+    }
     Font.draw(ctx, st.join('  '), 286, 164, 1, '#c8d0f0', 'center', null);
     Font.draw(ctx, 'UP DOWN: MOVE   LEFT RIGHT: PLAYER   ENTER: RESUME', D.width / 2, 192, 1, '#9fb0e8', 'center', '#05050a');
   }

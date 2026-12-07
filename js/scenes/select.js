@@ -1,13 +1,16 @@
 // キャラクター選択画面(ストリートファイター2風)。
 //   中央に顔のアイコンが並び、1Pは赤、2Pは青のカーソルで選ぶ。左右に選んでいるキャラの上半身と名前、上にステージの予告。
+//   キャラの次の1マスは RANDOM(ランダム選択):決定すると、少しルーレットを回してから、キャラが1人決まる。
 //   2P対戦:1Pと2Pが同時に選ぶ。1人用:1Pが選ぶと、CPUのキャラがルーレットのように切り替わって決まる。
 //   決まったら VS 画面へ(キャラのステージで戦う。ステージは1Pのキャラで決まる)。
 //   操作:十字 = カーソル、パンチ/スタート = 決定、キック = 取り消し(誰も決めていなければタイトルへ)
 (function () {
   'use strict';
 
-  const COLS = 6;                                                  // 16人以上が3段に収まるよう、1段6人
-  const CELL = { w: 22, h: 30, gx: 24, gy: 33, x0: 121, y0: 102 };
+  const COLS = 5;                                                  // 1段5人(キャラの人数 + RANDOM の1マスが、2段に収まらなくなったら3段に増える)
+  const MIN_ROWS = 2;
+  const CELL = { w: 26, h: 36, gx: 29, gy: 40, x0: 121, y0: 108 };
+  const RANDOM_FRAMES = 24;                                        // RANDOM を決めてから、キャラが決まるまでのコマ数
   const COLORS = ['#ff4a3a', '#4a8aff'];
 
   const Select = {
@@ -17,6 +20,7 @@
     locked: [false, false],
     frame: 0,
     roll: 0,                 // 1人用:CPUのキャラを決めるルーレットの残りコマ数
+    rnd: [0, 0],             // RANDOM を決めたあと、キャラが決まるまでの残りコマ数(0 = 回していない)
     done: 0,                 // 全員が決まってからの経過コマ数(0 = まだ)
     fighters: [],
 
@@ -24,7 +28,7 @@
       this.params = params || { mode: 'cpu' };
       this.cursor = [0, 0];
       this.locked = [false, false];
-      this.frame = 0; this.roll = 0; this.done = 0;
+      this.frame = 0; this.roll = 0; this.done = 0; this.rnd = [0, 0];
       { const ks = Object.keys(Game.Config.display.stage.list || {}); this.stageId = ks[Math.floor(Math.random() * ks.length)] || 'street'; }   // ステージはランダム
       this.focus = 0;                                   // ステージ予告を出すカーソル
       Game.Logic.Projectile.reset();
@@ -48,7 +52,7 @@
       const Snd = Game.Core.Sound, SM = Game.Core.SceneManager;
       Game.Core.Input.update();
       this.frame++;
-      const ids = this.ids(), n = ids.length;
+      const ids = this.ids(), n = ids.length, m = n + 1;                 // m = 選べるマスの数(キャラ n 人 + RANDOM)
       const self = this;
 
       // 全員が決まったあと:少し待って VS 画面へ
@@ -72,19 +76,38 @@
 
       const players = this.twoPlayers() ? [0, 1] : [0];
       players.forEach(function (p) {
+        // RANDOM のルーレット中:カーソルがキャラの上をぱらぱら動き、最後に1人に決まる
+        if (self.rnd[p] > 0) {
+          self.rnd[p]--;
+          if (self.rnd[p] % 3 === 0) {
+            let k = Math.floor(Math.random() * n);
+            if (k === self.cursor[p]) k = (k + 1) % n;
+            self.cursor[p] = k; Snd.play('move');
+          }
+          if (self.rnd[p] === 0) {
+            self.locked[p] = true; self.focus = p; Snd.play('ok'); self.prepareFor(p);
+            if (!self.twoPlayers()) self.roll = 36;                 // 1人用:CPUのキャラを決めにいく
+          }
+          return;
+        }
         const pr = self.pressedOf(p);
         if (!self.locked[p]) {
           let moved = false;
-          if (pr.left) { self.cursor[p] = (self.cursor[p] + n - 1) % n; moved = true; }
-          if (pr.right) { self.cursor[p] = (self.cursor[p] + 1) % n; moved = true; }
+          if (pr.left) { self.cursor[p] = (self.cursor[p] + m - 1) % m; moved = true; }
+          if (pr.right) { self.cursor[p] = (self.cursor[p] + 1) % m; moved = true; }
           if (pr.up && self.cursor[p] - COLS >= 0) { self.cursor[p] -= COLS; moved = true; }
           if (pr.down) {
-            if (self.cursor[p] + COLS < n) { self.cursor[p] += COLS; moved = true; }
-            else if (Math.floor(self.cursor[p] / COLS) < Math.floor((n - 1) / COLS)) { self.cursor[p] = n - 1; moved = true; }     // 最下段が短いとき、いちばん右のキャラへ
+            if (self.cursor[p] + COLS < m) { self.cursor[p] += COLS; moved = true; }
+            else if (Math.floor(self.cursor[p] / COLS) < Math.floor((m - 1) / COLS)) { self.cursor[p] = m - 1; moved = true; }     // 最下段が短いとき、いちばん右のマスへ
           }
           if (moved) { Snd.play('move'); self.focus = p; }
           if (pr.punch || pr.start) {
-            self.locked[p] = true; self.focus = p; Snd.play('ok'); Game.Core.Sound.unlock(); self.prepareFor(p);
+            self.focus = p; Game.Core.Sound.unlock();
+            if (self.cursor[p] >= n) {                              // RANDOM:ルーレットを回してから決まる
+              self.rnd[p] = RANDOM_FRAMES; Snd.play('ok');
+              return;
+            }
+            self.locked[p] = true; Snd.play('ok'); self.prepareFor(p);
             if (!self.twoPlayers()) self.roll = 36;                 // 1人用:CPUのキャラを決めにいく
           } else if (pr.kick) {
             const anyLocked = self.locked[0] || self.locked[1];
@@ -151,7 +174,11 @@
         const hidden = !self.twoPlayers() && p === 1 && self.roll === 0 && !self.locked[1];       // CPUは未決定
         ctx.fillStyle = 'rgba(5,6,15,0.78)'; ctx.fillRect(x, y, w, h + 28);
         ctx.fillStyle = col; ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y + h + 26, w, 2);
-        if (!hidden) {
+        if (!hidden && self.cursor[p] >= ids.length) {                 // RANDOM を見ているとき
+          Font.draw(ctx, '?', x + w / 2, y + 60, 8, '#ffe56a', 'center', '#7a1c10');
+          Font.draw(ctx, 'RANDOM', x + w / 2, y + h + 4, 2, '#ffffff', 'center', '#05050a');
+          Font.draw(ctx, 'ANYONE', x + w / 2, y + h + 18, 1, '#9fb0e8', 'center', '#05050a');
+        } else if (!hidden) {
           const id = ids[self.cursor[p]];
           P.bust(ctx, id, p, x + 4, y + 8, w - 8, h - 8, p === 1);
           const ch = Game.Config.characters[id];
@@ -166,7 +193,7 @@
       });
 
       // 顔のアイコンのグリッド
-      const slots = Math.max(COLS * 3, Math.ceil(ids.length / COLS) * COLS);
+      const slots = Math.max(COLS * MIN_ROWS, Math.ceil((ids.length + 1) / COLS) * COLS);        // キャラ + RANDOM の1マス
       for (let k = 0; k < slots; k++) {
         const col = k % COLS, row = Math.floor(k / COLS);
         const x = CELL.x0 + col * CELL.gx, y = CELL.y0 + row * CELL.gy;
@@ -174,6 +201,10 @@
         ctx.fillStyle = '#1a2150'; ctx.fillRect(x, y, CELL.w, CELL.h);
         if (k < ids.length) {
           P.face(ctx, ids[k], 0, x + 2, y + 2, CELL.w - 4, CELL.h - 4);
+        } else if (k === ids.length) {                                  // RANDOM のマス
+          ctx.fillStyle = '#2a2f66'; ctx.fillRect(x, y, CELL.w, CELL.h);
+          Font.draw(ctx, '?', x + CELL.w / 2, y + 7, 3, '#ffe56a', 'center', '#7a1c10');
+          Font.draw(ctx, 'RANDOM', x + CELL.w / 2, y + CELL.h - 9, 1, '#ffffff', 'center', '#05050a');
         } else {
           Font.draw(ctx, '?', x + CELL.w / 2, y + 12, 2, '#3a4270', 'center');
         }

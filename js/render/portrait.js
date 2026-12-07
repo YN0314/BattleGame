@@ -75,10 +75,11 @@
     ctx.restore();
   }
 
-  // 画像 img の (cx,cy)=頭の中心、hh=頭の高さ(画像のドット)を、箱 (x,y,w,h) の中で決まった大きさ・位置に描く。箱の外は切る
-  function headCrop(ctx, img, cx, cy, hh, x, y, w, h, smooth, T) {
-    const k = h * (T.headFrac || 0.46) / hh;                      // 画像1ドット = 箱の何単位か
-    let sw = w / k, sh = h / k, sx = cx - sw / 2, sy = cy - sh * (T.centerY !== undefined ? T.centerY : 0.4);
+  // 画像 img の (cx,cy)=頭の中心、hh=頭の高さ(画像のドット)を、箱 (x,y,w,h) の中の決まった大きさ・位置に描く。箱の外は切る。
+  //   dest = { H: 描く頭の高さ, cx, cy: 頭の中心の、箱の左上からの位置(いずれも箱と同じ単位) }。flip = 箱の中央で左右反転
+  function headCrop(ctx, img, cx, cy, hh, x, y, w, h, smooth, dest, flip) {
+    const k = dest.H / hh;                                         // 画像1ドット = 箱の何単位か
+    let sw = w / k, sh = h / k, sx = cx - dest.cx / k, sy = cy - dest.cy / k;
     let dx = x, dy = y, dw = w, dh = h;
     if (sx < 0) { dx -= sx * k; dw += sx * k; sw += sx; sx = 0; }                // 画像の外にはみ出す分は描かない
     if (sy < 0) { dy -= sy * k; dh += sy * k; sh += sy; sy = 0; }
@@ -87,32 +88,62 @@
     if (sw <= 0 || sh <= 0) return;
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    if (flip) { ctx.translate(x + w / 2, 0); ctx.scale(-1, 1); ctx.translate(-(x + w / 2), 0); }
     ctx.imageSmoothingEnabled = !!smooth;
     if (smooth) ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
     ctx.restore();
   }
 
+  // 対戦中の絵(sprite)で、頭の位置と大きさ [中心x, 中心y, 頭の高さ](絵のドット)。Config.display.thumb.heads の値(ゲーム単位)から
+  function spriteHead(ch, img) {
+    const T = Game.Config.display.thumb || {};
+    const R = res(), ox = img.originX !== undefined ? img.originX : img.width / 2, oy = img.originY !== undefined ? img.originY : img.height;
+    let hd = T.heads && T.heads[img.spriteLook || ch.sprite];   // 画像が読めず代わりの絵で描いたときは、その絵の頭の位置
+    if (!hd && img.face) hd = [img.face[0] / R, img.face[1] / R, img.face[2] / R / 1.3];   // シートの顔の位置(大きさは頭の約1.3倍)
+    if (!hd) hd = T.default || [1.5, 44, 12];
+    return [ox + hd[0] * R, oy - hd[1] * R, hd[2] * R];
+  }
+
+  // 上半身の基準:専用の立ち絵(portrait.bust と portrait.head の両方を持つ見た目。NAKAGAWA)を箱 (w,h) に描いたときの、
+  //   頭の大きさと位置。ほかのキャラも、この大きさ・位置に頭を合わせて描く。基準がなければ null
+  function bustRef(w, h) {
+    const looks = Game.Data.Looks;
+    for (const key in looks) {
+      const pt = looks[key].portrait;
+      if (!pt || !pt.bust || !pt.head) continue;
+      const k = Math.min(w / pt.bust[2], h / pt.bust[3]), top = h - pt.bust[3] * k;
+      return { H: pt.head[2] * k, cx: w / 2 + (pt.head[0] - (pt.bust[0] + pt.bust[2] / 2)) * k, cy: top + (pt.head[1] - pt.bust[1]) * k };
+    }
+    return null;
+  }
+
   Game.Render.Portrait = {
     preload: preload,
-    bust: function (ctx, id, palette, x, y, w, h, flip) { draw(ctx, id, palette, x, y, w, h, 0.62, flip); },   // 上半身
+    // 上半身:専用の立ち絵があればそれを、なければ対戦中の絵を、専用の立ち絵(NAKAGAWA)と同じ頭の大きさ・位置に合わせて描く
+    bust: function (ctx, id, palette, x, y, w, h, flip) {
+      const ch = Game.Logic.Character.get(id), look = Game.Data.Looks[ch.sprite];
+      if (drawPortrait(ctx, look, 'bust', x, y, w, h, flip)) return;
+      const ref = bustRef(w, h), img = ref && sprite(ch, palette);
+      if (!ref || !img) { draw(ctx, id, palette, x, y, w, h, 0.62, flip); return; }
+      const hs = spriteHead(ch, img);
+      headCrop(ctx, img, hs[0], hs[1], hs[2], x, y, w, h, false, ref, flip);
+    },
     // 顔:全キャラで頭の大きさ・位置がそろうように切り出す(位置と大きさは Config.display.thumb.heads)
     face: function (ctx, id, palette, x, y, w, h) {
       const ch = Game.Logic.Character.get(id), look = Game.Data.Looks[ch.sprite];
       const T = Game.Config.display.thumb || {};
+      const dest = { H: h * (T.headFrac || 0.46), cx: w / 2, cy: h * (T.centerY !== undefined ? T.centerY : 0.4) };
       const pt = look && look.portrait, pimg = pt && images.get(pt.image);
       if (pimg && pt.head) {                                         // 専用の立ち絵:画像のドットで指定した頭の位置
-        headCrop(ctx, pimg, pt.head[0], pt.head[1], pt.head[2], x, y, w, h, true, T);
+        headCrop(ctx, pimg, pt.head[0], pt.head[1], pt.head[2], x, y, w, h, true, dest, false);
         return;
       }
       if (drawPortrait(ctx, look, 'face', x, y, w, h, false)) return;
       const img = sprite(ch, palette);
       if (!img) return;
-      const R = res(), ox = img.originX !== undefined ? img.originX : img.width / 2, oy = img.originY !== undefined ? img.originY : img.height;
-      let hd = T.heads && T.heads[img.spriteLook];
-      if (!hd && img.face) hd = [img.face[0] / R, img.face[1] / R, img.face[2] / R / 1.3];   // シートの顔の位置(大きさは頭の約1.3倍)
-      if (!hd) hd = T.default || [1.5, 44, 12];
-      headCrop(ctx, img, ox + hd[0] * R, oy - hd[1] * R, hd[2] * R, x, y, w, h, false, T);
+      const hs = spriteHead(ch, img);
+      headCrop(ctx, img, hs[0], hs[1], hs[2], x, y, w, h, false, dest, false);
     }
   };
 })();

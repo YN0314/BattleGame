@@ -118,3 +118,13 @@ Game.Data.Sheets.matsuzaki_sheet = {
     ]
   }
 };
+
+// 技のポーズの代用(2026-12-07。設計書 11b.64)。シートにないポーズを使う技は、代わりの絵(matsuzaki_v)に切り替わってしまうので、
+// シートの近いポーズを割り当てる。PLUSH TOSS(paperToss)= 前へ放る fireball、STRICT(straight)= 強パンチ、
+// PIROUETTE(flashkick)= 回し蹴り spinKick、TOUGH LOVE(slam。4コマ)= つかむ・持ち上げる・叩きつける throw の3コマ
+(function (F) {
+  F.paperToss = F.fireball;
+  F.straight = F.standHPunch;
+  F.flashkick = F.spinKick;
+  F.slam = [F.throw[0], F.throw[1], F.throw[2], F.throw[2]];
+})(Game.Data.Sheets.matsuzaki_sheet.frames);

@@ -15,7 +15,9 @@
   // ゲームの更新1回ごとに呼ぶ。held は論理入力(上下左右)
   function push(i, held) {
     const x = (held.right ? 1 : 0) - (held.left ? 1 : 0);      // 画面の右が+
-    const y = (held.down ? 1 : 0) - (held.up ? 1 : 0);         // 下が+
+    // 下が+。↑と↓が同時に押されているときは「↑」とみなす(キャラの動きも↑が優先)。
+    // ↓ためのあと、↓を離す前に↑を押す(キーボードでよくある押し方)でも、↑が入力として残る
+    const y = held.up ? -1 : (held.down ? 1 : 0);
     const a = hist[i];
     a.push({ x: x, y: y });
     if (a.length > Game.Config.input.historyFrames) a.shift();
@@ -49,15 +51,16 @@
   // chargeFrames 以上続いていれば成立(間の gap フレームまでの途切れは許す)
   function matchCharge(a, facing, cmd, leniency) {
     const n = a.length;
-    let rel = -1;
-    for (let f = n - 1; f >= Math.max(0, n - 1 - leniency); f--) {
-      if (cmd.release.indexOf(dirOf(a[f], facing)) >= 0) { rel = f; break; }
-    }
-    if (rel < 0) return false;
-    let count = 0, miss = 0;
-    for (let f = rel - 1; f >= 0; f--) {
-      if (cmd.hold.indexOf(dirOf(a[f], facing)) >= 0) { count++; miss = 0; if (count >= cmd.chargeFrames) return true; }
-      else if (++miss > cmd.gap) break;
+    // 解放の方向は、直近 leniency フレームのどこで入れたものでもよい。
+    // (解放の方向を押し続けていると、いちばん新しいフレームを基準にすると「ため」の手前に解放の方向が並んでしまう。
+    //  そのため、その時間内の解放の方向すべてについて、直前にためがあったかを調べる)
+    for (let rel = Math.max(0, n - 1 - leniency); rel < n; rel++) {
+      if (cmd.release.indexOf(dirOf(a[rel], facing)) < 0) continue;
+      let count = 0, miss = 0;
+      for (let f = rel - 1; f >= 0; f--) {
+        if (cmd.hold.indexOf(dirOf(a[f], facing)) >= 0) { count++; miss = 0; if (count >= cmd.chargeFrames) return true; }
+        else if (++miss > cmd.gap) break;
+      }
     }
     return false;
   }

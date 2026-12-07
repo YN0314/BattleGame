@@ -1,0 +1,48 @@
+- tag: タグ名
+- skill: 技の組み合わせ
+  - all: すべての技
+  - command: コマンド入力による組み合わせ
+  - charge: ため入力による組み合わせ
+  - throw: 投げ技
+- feature: 特徴
+- super_skill: ゲージを利用する技
+  - wave: 飛び道具
+  - throw: 投げ技
+
+- charactors
+  - IMAI
+    - tag: president
+    - skill: all
+    - feature: 社長、淡泊、誤記が強い、経営者
+  - TAKAHASHI
+    - tag: SALES1
+    - skill: charge
+    - feature: 営業、敏腕、ギャグ好き
+  - KOSHIKA
+    - tag: SALES2
+    - skill: command
+    - feature: 営業、人事、キッチンカー、多種多様、タバコ
+  - MATSUZAKI
+    - tag: S1G
+    - skill: charge
+    - feature: マネージメント、やさしい、厳しい、かわいいもの好き
+  - ISHII
+    - tag: S2G
+    - skill: charge
+    - feature: アプリケーションエンジニア、登山、淡泊、ドライ
+  - NAKANO
+    - tag: S4G
+    - skill: charge
+    - feature: インフラエンジニア、明るい、子持ち、ムードメーカ、タバコ
+  - SASAKI
+    - tag: S6G
+    - skill: command
+    - feature: アプリケーションエンジニア、真面目、引っ込み思案、頑張り屋、タバコ
+  - KIRA
+    - tag: S7G
+    - skill: charge
+    - feature: アプリケーションエンジニア、投資好き、声が通る、かっこいい
+  - NAKAGAWA
+    - tag: S8G
+    - skill: command
+    - feature: アプリケーションエンジニア、真面目、技術好き

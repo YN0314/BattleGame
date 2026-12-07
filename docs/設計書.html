@@ -1170,6 +1170,131 @@ pre code { padding:0; background:none; }
 <li>確認: 5つのステージを対戦画面に出し、背景・キャラの足元・体力ゲージが問題なく重なることを画面で確認(エラーなし)。</li>
 <li>気づいた点: (1) <code>kabukicho</code> は下から見上げた構図で、地面が写っていない。キャラは建物の壁の前に立つ形になる。(2) <code>tokyo_station</code> の右下に、写真の出典らしい文字(「東京ステーションホ…」)が写っている。どちらも画像はそのまま使っている。(3) 実在の看板・ロゴの入った写真なので、ゲームを公開・配布するときは権利に注意する(11b.42 の注意と同じ)。</li>
 </ul>
+<h3 id="11b53-remove-chars-2026-12-01">11b.53 キャラを3人外す(HERO・TAKAHASHI・ISHII)。選択画面は9人に(2026-12-01)</h3>
+<ul>
+<li>要望: 選択画面のキャラのうち、1番の HERO を削除し、11番の TAKAHASHI K に10番の TAKAHASHI を、12番の ISHII K に4番の ISHII を統合する(残すのは 11 と 12)。</li>
+<li>対応: <code>characters.config.js</code> から <code>hero</code>・<code>takahashi</code>・<code>ishii</code> の3人の定義を消し、<code>order</code> から外した。<code>takahashi_k</code> と <code>ishii_k</code> はそのまま(名前・技・絵・得意ステージは変えていない)。選択画面は、<code>nakagawa</code>・<code>imai</code>・<code>kira</code>・<code>koshika</code>・<code>matsuzaki</code>・<code>nakano</code>・<code>sasaki</code>・<code>takahashi_k</code>・<code>ishii_k</code> の9人になった。</li>
+<li>外した3人の中身: HERO = 波動・昇龍・STAR BLAST の「基本の型」(得意ステージ street、<code>sprite: 'hero'</code>)。TAKAHASHI = <code>chakram</code> / <code>flashkick</code> / <code>fireball</code>・歩き 1.6・<code>chakram</code> の飛び道具ダメージ 11(絵は <code>takahashi_v</code>)。ISHII = <code>straight</code> / <code>flyKick</code> / <code>fireball</code>・歩き 1.5・<code>straight</code> のダメージ 15(絵は <code>ishii_v</code>)。統合先の TAKAHASHI K / ISHII K には、これらの技や数値は引き継いでいない(必要なら足せる)。元の定義は <code>Claude outputs\before_chars_cut\js\config\characters.config.js</code> と git の履歴に残っている。復活させるときは、その定義を戻して <code>order</code> に足す。</li>
+<li>消していないもの: 見た目のデータ(<code>palettes.js</code> の <code>hero</code>・<code>takahashi_v</code>・<code>ishii_v</code>)と、<code>assets/hero_sheet.data.js</code>・<code>face_takahashi.data.js</code>・<code>parts_takahashi.data.js</code>。<code>takahashi_k</code> / <code>ishii_k</code> は、画像が読めないときの代わりの絵と色(パレット)に <code>takahashi_v</code> / <code>ishii_v</code> を使い、<code>hero</code> はコード全体の予備の見た目(<code>sprites.js</code>)として使っているため。<code>display.config.js</code> の <code>thumb.heads</code> の項目も、そのままにしてある。</li>
+<li>選択画面: 1段6人×3段の枠は変えていない。9人なので、2段目の後ろ3つと3段目が「?」の空き枠になる(以前の12人のときは、3段目だけが空き枠だった)。</li>
+<li>確認: 9人のスモークテスト(全キャラの技・ジャンプ・投げ)、全見た目の絵の生成、選択 → VS → 対戦の流れ、2人対戦・1人用・練習モードでエラーなし。選択画面を目で確認(9人の顔が並び、「?」の枠が9つ)。</li>
+</ul>
+<h3 id="11b54-random-slot-2026-12-01">11b.54 名前を TAKAHASHI・ISHII に。選択画面を5×2にして、空き1マスを RANDOM に(2026-12-01)</h3>
+<ul>
+<li>要望: (1) 名前を TAKAHASHI K → TAKAHASHI、ISHII K → ISHII に変える。(2) 選択画面の枠を 5×2 にして、空いている1マスをランダム選択にする。</li>
+<li>名前: <code>characters.config.js</code> の <code>name</code> だけを変えた。キャラの ID(<code>takahashi_k</code> / <code>ishii_k</code>)・絵・技・得意ステージは、そのまま(ID を変えないので、<code>sprite</code> やステージの曲などの対応は壊れない)。</li>
+<li>選択画面(<code>scenes/select.js</code>): 1段5人の2段(10マス)にした(<code>COLS = 5</code>、<code>MIN_ROWS = 2</code>)。マスの大きさも少し大きくした(22×30 → 26×36)。キャラ9人のあとの1マスが RANDOM のマスになり、黄色の「?」と文字 RANDOM が出る。カーソルを合わせると、立ち絵の場所にも「?」と RANDOM が出る。</li>
+<li>RANDOM の動き: パンチ(スタート)で決めると、約0.4秒(24コマ)カーソルがキャラの上をぱらぱら動いたあと、1人に決まる(ここまでは入力を受け付けない)。決まったあとは、ふつうにキャラを選んだときと同じ(1人用は、そのあとCPUのキャラが決まる。2人対戦・練習モードも、それぞれ RANDOM を選べる)。RANDOM のマス自体は選ばれない。決まるキャラは9人から等しい確率(300回ずつの試行で、全員が選ばれ、偏りがないことを確認)。</li>
+<li>キャラが増えたとき: RANDOM のマスは、いちばん最後のキャラの次に来る。10人目が入ると、RANDOM のマスは3段目の先頭に移る(1段5人で、キャラ+RANDOM が10マスを超えたら自動で3段になる)。残りの空きマスは「?」の暗い枠。上下左右の移動は、RANDOM のマスも含めた全マスの上を動く。</li>
+<li>調整できる値: <code>select.js</code> の先頭にある <code>COLS</code>(1段の人数)・<code>MIN_ROWS</code>(最小の段数)・<code>CELL</code>(マスの大きさと位置)・<code>RANDOM_FRAMES</code>(RANDOM を決めてからキャラが決まるまでのコマ数)。</li>
+<li>確認: 9人のスモークテスト、全見た目の絵の生成、選択 → VS → 対戦の流れ(1人用・2人対戦・練習)でエラーなし。選択画面を目で確認(5×2のマス、RANDOM のマス、ルーレット中の表示、決まったキャラの名前が TAKAHASHI)。</li>
+</ul>
+<h3 id="11b55-bust-size-2026-12-01">11b.55 選択画面・VS画面の上半身を、NAKAGAWA と同じ頭の大きさにそろえる(2026-12-01)</h3>
+<ul>
+<li>要望: キャラクター選択画面で、フォーカス中(左右の大きな上半身)のキャラの大きさがまちまちなので、NAKAGAWA と同じ大きさにそろえる。</li>
+<li>原因: NAKAGAWA だけが専用の立ち絵(<code>nakagawa_design_portrait_pixel.png</code>)を枠いっぱいに描いていた。ほかのキャラは、対戦中の絵の上の部分を、絵ごとに違う基準(全身の何割か、シート絵の顔の大きさの目安)で切り出していたため、IMAI・TAKAHASHI・ISHII が小さく、NAKAGAWA・KIRA・KOSHIKA などが大きく写っていた。</li>
+<li>修正: 上半身の描き方(<code>render/portrait.js</code> の <code>bust</code>)を、頭の大きさ・位置をそろえる方式に変えた。専用の立ち絵(NAKAGAWA)を枠に描いたときの「頭の高さ」と「頭の中心の位置」を基準(<code>bustRef</code>)にして、ほかのキャラも頭がその大きさ・位置に来るように、対戦中の絵を切り出して描く。基準は NAKAGAWA の絵(<code>palettes.js</code> の <code>portrait.bust</code> と <code>portrait.head</code>)から、枠の大きさに合わせて毎回計算するので、枠の大きさが変わっても、NAKAGAWA との大きさの関係は保たれる。</li>
+<li>各キャラの頭の位置と大きさは、サムネイル(11b.51)と同じ <code>display.config.js</code> の <code>thumb.heads</code> を使う。サムネイルと上半身の大きさの比率は別々に決まる(サムネイルは <code>thumb.headFrac</code>、上半身は NAKAGAWA に合わせる)。キャラごとの見え方を直したいときは、<code>thumb.heads</code> のそのキャラの3つ目の数字(頭の高さ)を変える(大きくすると、上半身もサムネイルも頭が小さく写る)。</li>
+<li>VS 画面の上半身も、同じ <code>bust</code> を使っているので、同じようにそろった(枠の大きさは選択画面と違うが、NAKAGAWA との関係は同じ)。専用の立ち絵が1枚もなく基準が決まらないときは、これまでの描き方に戻る。</li>
+<li>確認: 選択画面で9人全員を左右(1P・2P)に出して、頭の大きさ・位置が NAKAGAWA とそろっていることを画面で確認。VS 画面も確認。9人のスモークテスト、全見た目の絵の生成、選択 → VS → 対戦の流れ、RANDOM の動きでエラーなし。</li>
+</ul>
+<h3 id="11b56-title-random-2026-12-01">11b.56 タイトル画面の2人を、ランダムに(違うキャラどうし)にする(2026-12-01)</h3>
+<ul>
+<li>要望: タイトル画面の背景に立っているキャラをランダムに切り替える。同じキャラどうしが向き合わないようにする。</li>
+<li>原因: これまでタイトルの2人は、キャラを指定せずに作っていたため、どちらも「一覧の先頭のキャラ」になっていた(HERO を外してからは、NAKAGAWA 同士が向き合っていた)。</li>
+<li>修正(<code>scenes/title.js</code>): タイトルに入るたびに、一覧(<code>characters.config.js</code> の <code>order</code>)から違う2人をランダムに選ぶ(<code>pickPair</code>)。前にタイトルに出ていた2人は、なるべく避ける(戦い終わってタイトルに戻ったとき、同じ顔ぶれが続かない)。左右どちらに立つかもランダム。</li>
+<li>入れ替え: タイトルを眺めていると、10秒(<code>SWITCH_FRAMES = 600</code> コマ)ごとに、別の2人に入れ替わる(入れ替えのたびに、直前の2人とは違う2人になる)。入れ替えの1.5秒前(<code>PREPARE_AHEAD = 90</code> コマ)から、次の2人の立ちポーズの絵を、1コマに1枚ずつ描き起こしておく(入れ替えの瞬間に画面が止まらないように)。<code>SWITCH_FRAMES</code> を 0 にすると、入れ替えはなくなる(入るたびのランダムだけ)。</li>
+<li>確認: タイトルへの入場を400回くり返して、同じキャラどうしが1回もなかったこと、直前の顔ぶれとかぶらなかったこと、9人全員が出ること(各78〜102回)を確認。3000コマ進めて、5回入れ替わり、毎回違う2人になることも確認。画面でも確認。スモークテスト、選択 → VS → 対戦の流れでエラーなし。</li>
+</ul>
+<h3 id="11b57-idle-breath-2026-12-01">11b.57 NAKAGAWA・IMAI・ISHII・TAKAHASHI に、待機中の動き(呼吸)を足す(2026-12-01)</h3>
+<ul>
+<li>要望: NAKAGAWA・IMAI・ISHII・TAKAHASHI の、待機中(立ち止まっているとき)の動きを足す。</li>
+<li>状況: 絵から切り出した4人のうち、IMAI・ISHII・TAKAHASHI は待機の絵が1枚しかなく、止まっているときは完全に静止していた。NAKAGAWA は4コマあったが、動きが小さく(頭が約1単位上下するだけ)、ほとんど見えなかった。</li>
+<li>方法(<code>data/sprites.js</code>): 絵を描き足す代わりに、待機の1枚目の絵から「呼吸」の動きを作る。腰より上を、上ほど大きく上へ引き伸ばし(腰では0、頭のてっぺんで最大)、ゆっくり戻す。1周は4コマ × <code>anim.tweenSteps</code>(3段階)= 12段階で、行きと帰りは同じ絵を使うので、実際に描くのは7枚(動き0〜6段階)。1周は 80 フレーム(約1.3秒)。足元は動かない。段階0は元の絵のままなので、選択画面・VS画面・サムネイルの絵は今までと同じ。</li>
+<li>設定(<code>config/display.config.js</code> の <code>anim.sheetIdle</code>): <code>frames</code>(1周のコマ数。4)、<code>rise</code>(いちばん伸びたとき頭が上がる高さ。ゲーム単位で 1.6)、<code>hip</code>(動かない腰の高さ。22)、<code>top</code>(頭のてっぺんの高さ。50)。見た目ごとに <code>palettes.js</code> の <code>Looks[名前].idleMotion = { rise: 1 }</code> で変えられ、<code>false</code> でその見た目だけ止められる。NAKAGAWA(<code>nakagawa_design</code>)は <code>idleMotion: {}</code> を書いて、描かれた4コマの代わりにこの動きを使う(描かれた4コマは、上下の向きが呼吸と逆で、重ねると打ち消し合うため)。待機の絵が2枚以上あり、<code>idleMotion</code> を書いていない見た目は、今までどおり描かれたコマを使う。</li>
+<li>ついでの修正: 画像の見た目の絵の置き場所(キャッシュ)は、これまで「コマの連番」で数えていて、待機が続くたびに、同じ絵が新しい置き場所に描き直されていた(時間とともに増えていた)。実際のコマ番号と呼吸の段階で数えるようにして、4人とも待機は7枚で止まる(2000コマぶん呼んで確認)。</li>
+<li>先読み: 起動時の <code>preload</code> で、呼吸の7段階も先に描いておく(対戦中に初めて描いて、1コマ止まることがないように)。</li>
+<li>確認: 4人の待機を7段階並べて、頭の高さが 0 → 約6ドット(ゲーム内の約1.6単位)上がり、足元が動かないことを確認。対戦中(NAKAGAWA 対 IMAI、ISHII 対 TAKAHASHI)で、待機中に絵が80フレームの周期で変わることを確認。歩く・攻撃など待機以外のポーズ、選択画面の絵は変化なし。スモークテスト、全スプライト取得、選択 → VS → 対戦 → 再戦 → 練習の流れ、タイトル400回入場テストで、エラーなし。</li>
+</ul>
+<h3 id="11b58-moves-cutin-2026-12-02">11b.58 全9キャラの技を、CharacterSetup.md の特徴から作り直す。超必殺のカットイン(2026-12-02)</h3>
+<ul>
+<li>要望: <code>docs/CharacterSetup.md</code> の「入力タイプ(コマンド/ため/どちらでも)」「超必殺(波/投げ)」「特徴」から、キャラごとの技を作る。超必殺の発動時に、そのキャラの上半身が出るカットインも付ける。技の定義は <code>config/moves.config.js</code>(技ライブラリ)、割り当ては <code>config/characters.config.js</code> の <code>specials</code>(優先順)と <code>overrides</code>(名前・コマンド・数値の上書き)。11b.12 の NAKAGAWA の技(叩きつけ・ため技)は、この節で置き換えた。</li>
+<li>入力コマンドの追加(<code>config/input.config.js</code>): <code>reverse</code>(逆波動 ↓↙← +ボタン。↓← でも可)、<code>superthrow</code>(超必殺の投げ ←↙↓↘→ を2回 +P。←↓→←↓→ でも可。技の一覧には ←↓→←↓→ を出す)、<code>lowsonic</code>(↓ため→ +ボタン。←ため→ とは、ためる方向が違う)。</li>
+<li>回復・ゲージの技(<code>gain</code>): <code>gain: { health, meter }</code> を持つ技は、出始め(<code>startup</code>)に体力・ゲージが増える(上限は満タン)。増えた位置にきらめきと音を出す(<code>fighter.js</code> の <code>applyGain</code> → <code>gainEvent</code> → <code>battle.js</code>)。出している間は無防備。ポーズ画面の技一覧に <code>HEAL +n</code> / <code>GAUGE +n</code> を出す。</li>
+<li>技の仕組みの追加: <code>launch.vx</code>(跳び上がる技に横の速さ。後ろへ跳んでかわす HIDE・CUT LOSS)、投げの超必殺(<code>beginThrow</code> が <code>cost</code> を消費して超必殺の演出を出す)、飛び道具の <code>vy</code>・<code>gravity</code>・<code>life</code>・<code>spread</code>(山なり・扇撃ち。床に落ちたら消える。<code>projectile.js</code>)。</li>
+<li>CPU(<code>ai.js</code>): 技の種類に <code>rush</code>(突進。中距離で使う)と <code>buff</code>(回復・ゲージ。遠いときに使う)を追加。<code>anti</code> は打ち上げ技だけ。AI同士の自動対戦(9組 × 22秒)で、超必殺・飛び道具・突進・回復が使われ、エラーなし。</li>
+<li>飛び道具の見た目(<code>renderer.js</code> の <code>LOOKS</code>): <code>stamp</code>(赤い印鑑・OK)、<code>pen</code>(赤ペン)、<code>card</code>(名刺)、<code>coin</code>、<code>plush</code>(ぬいぐるみ)、<code>smoke</code>、<code>packet</code>、<code>snow</code>、<code>pan</code>(フライパン)、<code>voice</code>、<code>pun</code>(HA/HO の吹き出し)、<code>code</code>、<code>truck</code>(キッチンカー)。<code>big: true</code>(超必殺)は大きく尾を引く。手に持つ小物は <code>Looks[名前].held</code>(<code>palettes.js</code>)でポーズごとに差し替える(KOSHIKA=フライパン、MATSUZAKI=ぬいぐるみ、KIRA=コイン)。</li>
+<li>カットイン(<code>ui.js</code> の <code>superFlash</code>): 画面を暗くして技名の帯を流し、技を出すキャラの側から斜めの台形と上半身(<code>Portrait.bust</code>)が飛び込む。右側のキャラは左右反転。技名は上半身と反対側へ寄せ、帯の下にキャラ名を出す。<code>battle.js</code> の <code>startFlash</code> が、キャラの id・パレット・名前を渡す。</li>
+<li>NAKAGAWA: OVERTIME(↓↘→↓↘→P)/ REFACTOR(→↓↘P)・HEEL KICK(→↓↘K)・BRIEFCASE(↓↘→P)・PAPER TOSS(↓↘→K)・COMMIT(↓↙←P。突進)。叩きつけとため技は外し、コマンド型にそろえた。</li>
+<li>IMAI: RESTRUCTURE(←↓→←↓→P。投げの超必殺)・TAKEOVER(↓↘→↓↘→P。波)/ FIRED(←↙↓↘→P。投げ)・STAMP(↓↘→P)・DECISION(→↓↘P)・RED PEN(←ため→K)・DISMISS(↓ため↑K)。←↓→←↓→ は ↓→↓→ を含むので、<code>specials</code> では RESTRUCTURE を TAKEOVER より前に置く。</li>
+<li>KIRA(ため型): BULL RUN(↓↘→↓↘→P)/ COIN SHOT(←ため→P)・VOICE(←ため→K)・RALLY(↓ため↑P)・CUT LOSS(↓ため↑K。後ろへ跳ぶ)。</li>
+<li>KOSHIKA: FOOD TRUCK(↓↘→↓↘→P)/ FRYING PAN(↓↘→P。山なり)・SMOKE(↓↘→K)・WOK FIRE(→↓↘P)・DELIVERY(↓↙←K。突進)・SMOKE BREAK(↓↙←P。体力+4・ゲージ+40)。</li>
+<li>MATSUZAKI: TOUGH LOVE(←↓→←↓→P。投げの超必殺)/ PLUSH TOSS(←ため→P。山なり)・STRICT(←ため→K。突進)・CUDDLE(↓ため↑P。体力+8・ゲージ+25)・PIROUETTE(↓ため↑K)。</li>
+<li>NAKANO: DDOS(↓↘→↓↘→P)/ PACKET(←ため→P)・BALANCER(←ため→K。3方向)・CHEER UP(↓ため↑P。体力+3・ゲージ+50)・PAPA KICK(↓ため↑K)。</li>
+<li>SASAKI: DEATH MARCH(←↓→←↓→P。投げの超必殺)/ HOTFIX(↓↘→P)・TRY HARD(↓↘→K。突進)・ALL NIGHTER(→↓↘P)・HIDE(↓↙←K。後ろへ跳んでかわす)・SMOKE BREAK(↓↙←P。体力+6・ゲージ+30)。</li>
+<li>TAKAHASHI: FINAL APPROVAL(↓↘→↓↘→P)/ CARD SHOT(←ため→P)・TEIJI SLIDE(←ため→K。滑り込み)・PUN BOMB(↓ため→P。ダジャレの吹き出し)・CLOSING(↓ため↑P)。</li>
+<li>ISHII: AVALANCHE(↓↘→↓↘→P)/ SNOWBALL(←ため→P)・CRAMPON(←ため→K。飛び蹴り)・ICE AXE(↓ため↑P)・SUMMIT(↓ため↑K)。</li>
+<li>絵の制約: シートの絵のキャラ(NAKAGAWA・IMAI・ISHII・TAKAHASHI)は、シートにあるポーズしか使えない。新しい技のポーズは、既存のポーズ(fireball・uppercut・flashkick・throw・tackle・straight など)を割り当てた(専用ポーズは今後)。</li>
+<li>確認: 全技を、実際のキー入力(ためは約1.3秒)で出して、技名・ゲージ消費・飛び道具・相手の被弾を確認。近接技の届く距離を 30〜130px で確認。回復・ゲージ技の増加量を確認。カットイン(左右)と飛び道具16種の見た目を画面で確認。スモークテスト、全スプライト取得、選択 → VS → 対戦 → 再戦 → 練習の流れ、タイトル400回入場テスト、AI同士の自動対戦で、エラーなし。</li>
+</ul>
+<h3 id="11b59-input-fix-2026-12-04">11b.59 技が出ない問題の修正:ため技の入力の猶予、↓ためのあとの↑(2026-12-04)</h3>
+<ul>
+<li>状況: 「一部のキャラで技が出ない」との報告を受け、全キャラの全必殺技を、1フレームずつ決まったキー入力で出して確かめた(1P/2P・右向き/左向き・押し方の違い。1技あたり最大72通り)。ゲームのループを止めて <code>SceneManager.update()</code> を1回ずつ呼ぶので、処理落ちの影響を受けない。</li>
+<li>原因1(ため技):←ため→+ボタン、↓ため→+ボタンなどは、解放の方向(→)を押してから、ボタンまでが約4フレーム(約0.07秒)より遅いと出なかった。判定が「いちばん新しい解放の方向」を基準にしていて、→を押し続けている間のフレームが「ため」の手前に並び、「ためが途切れた」と数えていた。本来の猶予は <code>leniencyFrames</code>(8フレーム)。ため技を持つキャラ(IMAI・KIRA・MATSUZAKI・NAKANO・TAKAHASHI・ISHII)が影響を受けていた。</li>
+<li>修正1(<code>core/inputHistory.js</code> の <code>matchCharge</code>):直近 <code>leniencyFrames</code> フレームの中の解放の方向すべてについて、その直前にためがあったかを調べる。→を押してから最大8フレーム後にボタンを押しても出る。</li>
+<li>原因2(↓ためのあとの↑):↓を押したまま↑を押す(↓を離す前に↑を押す。キーボードでは普通の押し方)と、↑と↓が打ち消し合って入力の記録が「ニュートラル」になり、↑が記録されなかった。そのため、↓ため↑+キック(サマーソルト系:IMAI の DISMISS、KIRA の CUT LOSS、MATSUZAKI の PIROUETTE など)が出ず、ジャンプになっていた。キャラの動きは↑が優先なので、記録も合わせた。</li>
+<li>修正2(<code>core/inputHistory.js</code> の <code>push</code>):↑と↓が同時に押されているときは、記録を「↑」にする(←→の同時押しは、これまでどおりニュートラル)。</li>
+<li>調整(<code>config/input.config.js</code>):<code>lowsonic</code>(↓ため→)の解放から↗(9)を外した。↓ため↗が、↓ため↑(サマーソルト系)と取り違えられるため(TAKAHASHI の PUN BOMB と CLOSING)。</li>
+<li>確認:全9キャラの全必殺技が、1P・2P、右向き・左向きのどれでも、押し方(方向の1段階あたり2・4・7フレーム、ボタンまで0・2・5フレーム、ためは40・70フレーム、解放の方向への切り替えは「すぐ・間をあける・重ねる」)の全組み合わせで出る。出ないのは、次の入力だけ(仕様):1段階7フレーム(約0.12秒)で入れる10方向の超必殺投げ(制限50フレームに収まらない。6方向の簡単な入力は出る)、←↙を溜めて↗に入れる入力(←ため→ と ↓ため↑ のどちらにも読めるため、前のほうの技になる)。スモークテスト・全スプライト取得・選択 → VS → 対戦 → 再戦 → 練習の流れで、エラーなし。</li>
+</ul>
+<h3 id="11b60-cutin-wide-2026-12-04">11b.60 超必殺のカットインを、画面の横幅いっぱいに広げ、キャラを発動側に寄せる(2026-12-04)</h3>
+<ul>
+<li>要望: カットインの描く範囲を画面の横幅いっぱいまで広げ、キャラクターを、技を出した側に寄せて表示する。</li>
+<li>変更(<code>render/ui.js</code> の <code>superFlash</code>): カットインの背景を、これまでの「発動側の端の幅118の台形」から、画面の横幅いっぱいの帯(上端の4から、技名の帯の下まで)に変えた。帯は発動側が明るく、反対側へ暗くなる色の流れ(1P=青、2P=赤)で、斜めの流れ線が動く。キャラの後ろには、斜めの明るい面と縁取りを置いた。</li>
+<li>キャラの位置: 上半身(<code>Portrait.bust</code>。枠は 140×104)を、1P(左)は画面の左端、2P(右)は右端に寄せて置く。右側のキャラは左右を反転して、中央のほうを向く。技名は、キャラの反対側の空きの中央に出す(名前の札は、これまでどおり反対側の帯の下)。</li>
+<li>動き: 発動した側から、帯ごと約10フレームで飛び込む(技名の帯は8フレーム)。終わり際に白く光るのは、これまでどおり。</li>
+<li>確認: 1P側・2P側それぞれで、IMAI の TAKEOVER、TAKAHASHI の FINAL APPROVAL、KOSHIKA の FOOD TRUCK を画面で確認(右側は反転、長い技名でもキャラと重ならない)。飛び込む途中のコマも確認。スモークテストでエラーなし。</li>
+</ul>
+<h3 id="11b61-throw-slide-2026-12-04">11b.61 投げ技が決まったとき、投げた側が背中のほうへ滑る不具合の修正(2026-12-04)</h3>
+<ul>
+<li>症状: 投げ技が決まってつかんでいる間、投げた側のキャラが、毎フレーム約5ピクセルずつ後ろ(背中のほう)へ滑っていく。</li>
+<li>原因1: つかんだときに相手を置く距離(<code>grabDist</code>、24〜26)が、キャラの大きさ(<code>display.characterScale</code> 1.5倍)でできた体の幅(36)より近かった。そのため、毎フレームの押し合い(<code>Physics.separate</code>)で、お互いが押し離され、投げた側が後ろへずれていった。</li>
+<li>原因2: 画面の端で投げると、相手が飛ぶ先が壁で止まる。止まった分(<code>wallPush</code>)が、投げた側を押し返し、14〜17ピクセルほど後ろへずれた。</li>
+<li>変更(<code>game/fighter.js</code>): (1) つかんだときの距離を、キャラの大きさの倍率(<code>char.scale</code>)に合わせた(<code>grabDist × char.scale</code>)。(2) 投げを受けた側に印(<code>thrownHit</code>)をつけ、投げを受けて飛んでいる間は、壁で止まっても、<code>wallPush</code> で投げた側を押し返さない。印は、受け身(<code>techThrow</code>)と、起き上がり(<code>recover</code>)で外す。</li>
+<li>変更(<code>scenes/battle.js</code>): 投げでつかんでいる間(どちらかが <code>thrown</code> の状態)は、押し合い(<code>Physics.separate</code>)を行わない。つかんだ位置が体の幅より近くても、ずれない。</li>
+<li>確認: 全9キャラの通常投げと、投げの必殺技・超必殺技(IMAI の RESTRUCTURE・FIRED、MATSUZAKI の TOUGH LOVE、SASAKI の DEATH MARCH)を、画面の中央と左右の壁際、左向き・右向きで調べた。どの場合も、投げた側の位置は、つかむ前から変わらない。相手は、投げた先まで飛ぶ。壁際でも、投げた側は押し返されない。つかんでいるときの絵も、画面で確認した。</li>
+<li>確認(つづき): スモークテスト、画面の流れのテストで、エラーなし。入力の判定のテスト(技コマンドが出るか)の結果は、投げの修正の前後で変わらない。</li>
+</ul>
+<h3 id="11b62-merge-conflict-2026-12-07">11b.62 ブランチ develop/nakano-01 に main をマージしたときの競合の解決(2026-12-07)</h3>
+<ul>
+<li>状況: <code>develop/nakano-01</code>(NAKANO のキャラデザイン変更、8b1dd88)に <code>main</code>(キャラクター別技追加、fdbbab1。11b.57〜11b.61 の内容)をマージしたところ、<code>js/data/sprites.js</code> と <code>js/render/portrait.js</code> の2ファイルで競合した。ほかの17ファイルは自動でまとまっていた。</li>
+<li>競合の中身(<code>sprites.js</code>): 自動生成の絵を描いてキャッシュに入れる行を、両方が変えていた。<code>main</code> は描く前に持ち物を差し替える処理(<code>L.held</code>。KOSHIKA のフライパンなど、11b.58)を足し、<code>develop/nakano-01</code> は描いた絵に実際の見た目の名前(<code>spriteLook</code>。画像が読めずに代わりの絵で描いたときは、代わりの見た目の名前)を付けていた。両方を残し、持ち物を差し替えてから描き、<code>spriteLook</code> を付ける形にした。画像シートの絵(<code>paintSheet</code>)の <code>cv.spriteLook</code> は、自動でまとまっていた。</li>
+<li>競合の中身(<code>portrait.js</code>): 顔アイコンの頭の位置を引く行を、両方が変えていた。<code>main</code> はこの処理を関数 <code>spriteHead</code> にまとめ、上半身(11b.55)でも使うようにし、<code>develop/nakano-01</code> は頭の位置を <code>thumb.heads[img.spriteLook]</code> で引くようにしていた。<code>main</code> の形(<code>spriteHead</code>)を採り、その中で <code>thumb.heads[img.spriteLook || ch.sprite]</code> と引くようにした。代わりの絵で描いたときも、その絵の頭の位置で切り出せる。顔アイコンと上半身の両方に効く。</li>
+<li>git: 2ファイルを <code>git add</code> して、競合を解決済みにした。マージのコミットはしていない(<code>git commit</code> で完了する)。</li>
+<li>確認: 9人全員(1P・2P)の顔アイコンと上半身、全見た目・全ポーズの絵(1746枚)と待機の呼吸の中間段階、NAKANO 対 全9キャラの対戦(CPU、400フレームずつ)、タイトル → 選択の流れで、エラーなし。全キャラの絵に <code>spriteLook</code> が付くこと(NAKANO は <code>nakano_striped</code>)、選択画面と対戦画面(NAKANO 対 KOSHIKA)の表示を、画面で確認した。</li>
+<li>戻すとき: 競合を解決する前の2ファイル(競合の印つき)と設計書は <code>Claude outputs\before_merge_conflict</code> にある。</li>
+</ul>
+<h3 id="11b63-merge-conflict-matsuzaki-2026-12-07">11b.63 ブランチ develop/matsuzaki-01 に main をマージしたときの競合の解決(2026-12-07)</h3>
+<ul>
+<li>状況: <code>develop/matsuzaki-01</code>(MATSUZAKI のキャラクターデザイン変更、50f4a52)に <code>main</code>(c7056a5。11b.62 で解決した NAKANO のマージまでを含む)をマージしたところ、<code>index.html</code>・<code>js/data/sprites.js</code>・<code>js/render/portrait.js</code> の3ファイルで競合した。<code>develop/matsuzaki-01</code> は、NAKANO のマージより前の <code>develop/nakano-01</code> から分かれていたため、11b.62 と同じ2か所がもう一度競合した。</li>
+<li><code>index.html</code>: 画像シートの読み込みの並びで、<code>develop/matsuzaki-01</code> は <code>nakano_striped_sheet.data.js</code> の次に <code>matsuzaki_sheet.data.js</code> を足していた。<code>main</code> 側には何もないので、MATSUZAKI の行を残した。</li>
+<li><code>js/data/sprites.js</code>: 11b.62 と同じ箇所。<code>spriteLook</code> を付ける行は競合の外で残っていたので、<code>main</code> の持ち物の差し替え(<code>L.held</code>)を残した。</li>
+<li><code>js/render/portrait.js</code>: 11b.62 と同じ箇所。<code>main</code> の <code>spriteHead</code> を使う形にした(<code>spriteHead</code> の中で、11b.62 のとおり <code>thumb.heads[img.spriteLook || ch.sprite]</code> を引く)。</li>
+<li>注意: MATSUZAKI の見た目は、画像シート(<code>matsuzaki_coat</code>)になった。手に持つぬいぐるみ(<code>held</code>。11b.58)は自動生成の絵(<code>matsuzaki_v</code>)だけの仕組みなので、シートの絵では PLUSH TOSS のときに手のぬいぐるみが出ない(投げたぬいぐるみの飛び道具は出る)。</li>
+<li>git: 3ファイルを <code>git add</code> して、競合を解決済みにした。マージのコミットはしていない(<code>git commit</code> で完了する)。</li>
+<li>確認: 9人全員(1P・2P)の顔アイコンと上半身、全見た目・全ポーズの絵(1746枚)、全9キャラ対 MATSUZAKI の対戦(CPU、400フレームずつ)、タイトル → 選択の流れで、エラーなし。選択画面と対戦画面(MATSUZAKI 対 NAKANO)の表示を、画面で確認した。</li>
+<li>戻すとき: 競合を解決する前の3ファイル(競合の印つき)と設計書は <code>Claude outputs\before_merge_conflict_matsuzaki</code> にある。</li>
+</ul>
+<h3 id="11b64-matsuzaki-move-poses-2026-12-07">11b.64 MATSUZAKI が技を出すと、前の絵に切り替わる不具合の修正(2026-12-07)</h3>
+<ul>
+<li>症状: MATSUZAKI が技を出すと、コート姿の絵(<code>matsuzaki_coat</code>)から、前の手描き調の絵(<code>matsuzaki_v</code>)に切り替わる。</li>
+<li>原因: MATSUZAKI のシート(<code>assets/matsuzaki_sheet.data.js</code>)には27ポーズしかなく、技が使うポーズのうち <code>paperToss</code>(PLUSH TOSS)・<code>straight</code>(STRICT)・<code>flashkick</code>(PIROUETTE)・<code>slam</code>(超必殺 TOUGH LOVE)がなかった。シートにないポーズは、代わりの絵(<code>fallback: 'matsuzaki_v'</code>)で描く仕組み(<code>js/data/sprites.js</code> の <code>get</code>。画像がない・そのポーズが定義されていないときは <code>fallback</code> の絵)なので、技の間だけ前の絵になっていた。</li>
+<li>変更(<code>assets/matsuzaki_sheet.data.js</code> の末尾): シートの近いポーズを割り当てた。<code>paperToss</code> = <code>fireball</code>(両手で前へ放る)、<code>straight</code> = <code>standHPunch</code>(強パンチ)、<code>flashkick</code> = <code>spinKick</code>(回し蹴り。ピルエット)、<code>slam</code>(4コマ)= <code>throw</code> の3コマ(つかむ・持ち上げる・叩きつける。4コマ目は3コマ目と同じ)。画像は変えていない。CUDDLE(<code>throw</code>)と通常技・通常投げは、もともとシートにあった。</li>
+<li>確認: トレーニングで、MATSUZAKI の PLUSH TOSS・STRICT・CUDDLE・PIROUETTE・TOUGH LOVE・通常投げを出し、技の最初から終わりまで、すべてのコマがコート姿の絵(<code>matsuzaki_coat</code>)で描かれることを確認した。スモークテスト(9人の顔・上半身、全見た目の全ポーズ、全9キャラ対 MATSUZAKI の対戦、タイトル → 選択)で、エラーなし。</li>
+<li>ほかのキャラ: 画像シートのキャラの技のポーズを調べると、NAKANO(<code>nakano_striped</code>)の PAPA KICK(<code>flashkick</code>)も、シートにないため前の絵(<code>nakano_v</code>)に切り替わる。今回は直していない。</li>
+<li>注意: 手に持つぬいぐるみ(<code>held</code>。11b.58)は、自動生成の絵だけの仕組みなので、シートの絵では出ない(11b.63)。</li>
+<li>戻すとき: 変更前の <code>matsuzaki_sheet.data.js</code> と設計書は <code>Claude outputs\before_matsuzaki_move_poses</code> にある。</li>
+</ul>
 </main>
 <script>
 document.querySelectorAll('table').forEach(t => {
