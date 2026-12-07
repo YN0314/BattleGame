@@ -166,11 +166,11 @@ Game.Config.moves = {
       blockstun: 12, blockKnockback: 2.0, level: 'mid'
     }
   },
-  // サマーソルト風:↓ため↑+キック。後ろへ跳びながら蹴り上げる。ダウンを奪う。
+  // サマーソルト風:→↓↘+キック(2026-12-07 にため入力から変更)。跳びながら蹴り上げる。ダウンを奪う。
   flashkick: {
     label: 'FLASH KICK',
     cancel: 'super',
-    special: true, command: 'flashkick', button: 'kick',
+    special: true, command: 'uppercut', button: 'kick',
     startup: 4, active: 12, recovery: 0,
     launch: { vy: -8, vx: 1.2 }, landRecovery: 18,
     damage: 12, hitstun: 20, knockback: 2.4, hitstop: 7,
@@ -254,10 +254,10 @@ Game.Config.moves = {
 
   // ---- 仮キャラ用の専用技 ----
   // advance = 技が出ている間(active)、前へ進む速さ
-  flyKick: {                         // MEI:飛燕脚(前へ踏み込む飛び蹴り)
+  flyKick: {                         // MEI:飛燕脚(前へ踏み込む飛び蹴り)。↓↘→+キック(2026-12-07 に →↓↘ から変更。ISHII の CRAMPON)
     label: 'FLY KICK',
     cancel: 'super',
-    special: true, command: 'uppercut', button: 'kick', pose: 'flyKick',
+    special: true, command: 'fireball', button: 'kick', pose: 'flyKick',
     startup: 8, active: 10, recovery: 16, advance: 2.8,
     damage: 12, hitstun: 20, knockback: 2.8, hitstop: 7,
     blockstun: 15, blockKnockback: 2.4, knockdown: true,
@@ -366,11 +366,11 @@ Game.Config.moves = {
   },
 
   // ---- TAKAHASHI(敏腕営業・ギャグ好き):charge ----
-  // 名刺ショット:←ため→+パンチ。速く、軽い
+  // 名刺ショット:↓↘→+パンチ。速く、軽い
   cardshot: {
     label: 'CARD SHOT',
     cancel: 'super',
-    special: true, command: 'sonic', pose: 'paperToss',
+    special: true, command: 'fireball', pose: 'paperToss',
     startup: 9, active: 0, recovery: 20,
     projectile: {
       look: 'card', speed: 5.6, offsetX: 20, offsetY: -32, w: 14, h: 8,
@@ -378,11 +378,11 @@ Game.Config.moves = {
       blockstun: 11, blockKnockback: 1.8, level: 'mid'
     }
   },
-  // 定時スライド:←ため→+キック。足元へ滑り込む下段(定時で帰るための全力)
+  // 定時スライド:↓↘→+キック。足元へ滑り込む下段(定時で帰るための全力)
   slide: {
     label: 'TEIJI SLIDE',
     cancel: 'super',
-    special: true, command: 'sonic', button: 'kick', pose: 'tackle',
+    special: true, command: 'fireball', button: 'kick', pose: 'tackle',
     startup: 10, active: 14, recovery: 22, advance: 3.6,
     damage: 13, hitstun: 22, knockback: 3.2, hitstop: 8,
     blockstun: 15, blockKnockback: 2.8, knockdown: true,
@@ -438,11 +438,11 @@ Game.Config.moves = {
       blockstun: 8, blockKnockback: 1.0, level: 'mid'
     }
   },
-  // キッチンカーの突進:↓↙←+キック。重く、大きく進む
+  // キッチンカーの突進:↓↘→+キック。重く、大きく進む
   delivery: {
     label: 'DELIVERY',
     cancel: 'super',
-    special: true, command: 'reverse', button: 'kick', pose: 'tackle',
+    special: true, command: 'fireball', button: 'kick', pose: 'tackle',
     startup: 12, active: 14, recovery: 26, advance: 3.8,
     damage: 16, hitstun: 24, knockback: 3.6, hitstop: 9,
     blockstun: 17, blockKnockback: 3.0, knockdown: true,
@@ -469,11 +469,11 @@ Game.Config.moves = {
   },
 
   // ---- MATSUZAKI(優しい・厳しい・かわいいもの好き):charge ----
-  // ぬいぐるみ:←ため→+パンチ。山なりに飛ぶ
+  // ぬいぐるみ:↓↘→+パンチ。山なりに飛ぶ
   plushtoss: {
     label: 'PLUSH TOSS',
     cancel: 'super',
-    special: true, command: 'sonic', pose: 'paperToss',
+    special: true, command: 'fireball', pose: 'paperToss',
     startup: 12, active: 0, recovery: 24,
     projectile: {
       look: 'plush', speed: 3.0, vy: -3.0, gravity: 0.17, offsetX: 16, offsetY: -34, w: 16, h: 16,
@@ -481,15 +481,25 @@ Game.Config.moves = {
       blockstun: 13, blockKnockback: 2.2, level: 'mid'
     }
   },
-  // 厳しい指導:←ため→+キック。踏み込んで、まっすぐ打つ(厳しい面)
+  // 厳しい指導:↓↘→+キック。踏み込んで、まっすぐ打つ(厳しい面)
   strict: {
     label: 'STRICT',
     cancel: 'super',
-    special: true, command: 'sonic', button: 'kick', pose: 'straight',
+    special: true, command: 'fireball', button: 'kick', pose: 'straight',
     startup: 11, active: 6, recovery: 22, advance: 3.0,
     damage: 15, hitstun: 22, knockback: 3.4, hitstop: 8,
     blockstun: 15, blockKnockback: 2.8, knockdown: true,
     hitbox: { x: 8, y: -43, w: 30, h: 11 }, level: 'mid'
+  },
+  // 踏み込み蹴り:↓↘→+キック。前へ踏み出して、遠くまで届く蹴り(2026-12-07。踏み込み技を持たないキャラの共通技。名前はキャラごとに付ける)
+  lunge: {
+    label: 'LUNGE',
+    cancel: 'super',
+    special: true, command: 'fireball', button: 'kick', pose: 'standHKick',
+    startup: 11, active: 6, recovery: 22, advance: 3.2,
+    damage: 13, hitstun: 22, knockback: 3.2, hitstop: 8,
+    blockstun: 15, blockKnockback: 2.8, knockdown: true,
+    hitbox: { x: 10, y: -42, w: 36, h: 12 }, level: 'mid'
   },
   // やさしさ:↓ため↑+パンチ。両手を広げて、体力とゲージが増える(優しい面)。出している間は無防備
   cuddle: {
@@ -510,11 +520,11 @@ Game.Config.moves = {
   },
 
   // ---- ISHII(登山・ドライ):charge ----
-  // 雪玉:←ため→+パンチ
+  // 雪玉:↓↘→+パンチ
   snowball: {
     label: 'SNOWBALL',
     cancel: 'super',
-    special: true, command: 'sonic', pose: 'paperToss',
+    special: true, command: 'fireball', pose: 'paperToss',
     startup: 10, active: 0, recovery: 22,
     projectile: {
       look: 'snow', speed: 4.4, offsetX: 20, offsetY: -30, w: 14, h: 12,
@@ -536,11 +546,11 @@ Game.Config.moves = {
   },
 
   // ---- NAKANO(インフラ・ムードメーカー・子持ち・タバコ):charge ----
-  // パケット:←ため→+パンチ。水色の四角がつながって飛ぶ。速い
+  // パケット:↓↘→+パンチ。水色の四角がつながって飛ぶ。速い
   packet: {
     label: 'PACKET',
     cancel: 'super',
-    special: true, command: 'sonic', pose: 'fireball',
+    special: true, command: 'fireball', pose: 'fireball',
     startup: 8, active: 0, recovery: 18,
     projectile: {
       look: 'packet', speed: 6.0, offsetX: 20, offsetY: -33, w: 14, h: 8,
@@ -623,11 +633,11 @@ Game.Config.moves = {
   },
 
   // ---- KIRA(投資好き・声が通る・かっこいい):charge ----
-  // コイン:←ため→+パンチ。回る硬貨を、指ではじく
+  // コイン:↓↘→+パンチ。回る硬貨を、指ではじく
   coinshot: {
     label: 'COIN SHOT',
     cancel: 'super',
-    special: true, command: 'sonic', pose: 'paperToss',
+    special: true, command: 'fireball', pose: 'paperToss',
     startup: 9, active: 0, recovery: 20,
     projectile: {
       look: 'coin', speed: 6.2, offsetX: 20, offsetY: -32, w: 12, h: 12,
@@ -661,11 +671,11 @@ Game.Config.moves = {
   },
 
   // ---- NAKAGAWA(真面目・技術好き):command ----
-  // コミット:↓↙←+パンチ。踏み込んで、まっすぐ打つ(変更を確定させる)
+  // コミット:↓↘→+キック。踏み込んで、まっすぐ打つ(変更を確定させる)
   commit: {
     label: 'COMMIT',
     cancel: 'super',
-    special: true, command: 'reverse', pose: 'straight',
+    special: true, command: 'fireball', button: 'kick', pose: 'straight',
     startup: 10, active: 6, recovery: 20, advance: 3.2,
     damage: 15, hitstun: 22, knockback: 3.4, hitstop: 8,
     blockstun: 15, blockKnockback: 2.8, knockdown: true,

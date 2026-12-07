@@ -1303,6 +1303,18 @@ pre code { padding:0; background:none; }
 <li>git: 3ファイルを <code>git add</code> して、競合を解決済みにした。マージのコミットはしていない(<code>git commit</code> で完了する)。</li>
 <li>戻すとき: 競合を解決する前の3ファイルは <code>Claude outputs\before_merge_conflict_main</code> にある。</li>
 </ul>
+<h3 id="11b66-command-only-2026-12-07">11b.66 ため技を廃止し、必殺技をコマンド入力の4つ(↓↘→+P/K・→↓↘+P/K)にそろえる(2026-12-07)</h3>
+<ul>
+<li>要望: ため技は全体的に出にくいので廃止し、必殺技をコマンド入力だけにする。↓↘→+P = 飛び道具、↓↘→+K = 前に踏み出す長いリーチの攻撃、→↓↘+P = パンチの対空、→↓↘+K = キックの対空。超必殺は残し、ほかの技(↓↙← の技・投げの必殺技)は外す(確認済み)。</li>
+<li>全員の技(<code>characters.config.js</code> の <code>specials</code>。超必殺 → →↓↘ → ↓↘→ の順): NAKAGAWA = OVERTIME / REFACTOR・HEEL KICK / BRIEFCASE・COMMIT。IMAI = RESTRUCTURE・TAKEOVER / DECISION・DISMISS / STAMP・TOP DOWN。KIRA = BULL RUN / RALLY・CUT LOSS / COIN SHOT・GO LONG。KOSHIKA = FOOD TRUCK / WOK FIRE・FLAMBE / FRYING PAN・DELIVERY。MATSUZAKI = TOUGH LOVE / UPLIFT・PIROUETTE / PLUSH TOSS・STRICT。NAKANO = DDOS / CHEER UP・PAPA KICK / PACKET・DEPLOY。SASAKI = DEATH MARCH / ALL NIGHTER・LAST SPURT / HOTFIX・TRY HARD。TAKAHASHI = FINAL APPROVAL / CLOSING・UPSELL / CARD SHOT・TEIJI SLIDE。ISHII = AVALANCHE / ICE AXE・SUMMIT / SNOWBALL・CRAMPON。</li>
+<li>外した技: NAKAGAWA の PAPER TOSS、IMAI の FIRED(投げ)・RED PEN、KIRA の VOICE、KOSHIKA の SMOKE・SMOKE BREAK、MATSUZAKI の CUDDLE、NAKANO の BALANCER・CHEER UP(回復。名前は対空に付け直した)、SASAKI の HIDE・SMOKE BREAK、TAKAHASHI の PUN BOMB。技ライブラリ(<code>moves.config.js</code>)の定義は残してある(どのキャラも使っていない)。</li>
+<li>技ライブラリの変更(<code>moves.config.js</code>): ため入力だった技のコマンドを変えた。<code>flashkick</code>(キックの対空)= <code>uppercut</code>(→↓↘)+K。<code>coinshot</code>・<code>plushtoss</code>・<code>packet</code>・<code>cardshot</code>・<code>snowball</code> = <code>fireball</code>(↓↘→)+P。<code>strict</code>・<code>slide</code>・<code>delivery</code>・<code>flyKick</code>・<code>commit</code> = ↓↘→+K。新しい技 <code>lunge</code>(踏み込み蹴り。↓↘→+K。発生11・持続6・硬直22、前進3.2、ダメージ13、判定は前へ長い 36×12、ダウン。ポーズは <code>standHKick</code>)を足し、踏み込み技を持たない IMAI(TOP DOWN)・KIRA(GO LONG)・NAKANO(DEPLOY)が使う。キャラごとの <code>command</code> の上書き(ため入力を指定していたもの)は消した。KIRA の CUT LOSS は後ろへ跳ぶ設定をやめ、ほかの対空と同じく前へ跳ぶ。</li>
+<li>入力の判定(<code>core/inputHistory.js</code>・<code>config/input.config.js</code>): (1) コマンド全体を入力できる時間 <code>windowFrames</code> を 18 → 22 フレームにした(1段階7フレームのゆっくりした入力で、ボタンが少し遅れても出る)。(2) コマンドに <code>noAfter</code> を追加し、→↓↘(<code>uppercut</code>)に <code>[6]</code> を付けた。↘ のあとに → が入っていたら対空と読まない。前に歩きながら ↓↘→ を入れたとき(→ ↓ ↘ →)、これまでは →↓↘ の対空に化けていたが、↓↘→ の技が出る。代わりに、→↓↘ のあとに → まで入れてしまう(→↓↘→)と、↓↘→ の技になる。ため技の仕組み(<code>sonic</code>・<code>flashkick</code>・<code>lowsonic</code>)は、<code>input.config.js</code> に残してある(使っていない)。</li>
+<li>絵: NAKANO のシートに <code>flashkick</code>(PAPA KICK)のポーズがなく、技の間だけ前の絵(<code>nakano_v</code>)に切り替わっていた(11b.64 で見つけたもの)。<code>assets/nakano_striped_sheet.data.js</code> の末尾で、空中の強キック <code>jumpHKick</code> を割り当てた。ほかの画像シートのキャラは、新しい技のポーズがすべてシートにある。</li>
+<li>確認: 実際のキー入力をフレームごとに入れる試験で、全9キャラの4つの必殺技を、右向き・左向き、方向の1段階 2・4・7 フレーム × ボタンまで 0・2・5 フレーム、↓↘→ の技は前に歩きながらの入力も含めて、すべて狙いどおりの技が出ることを確認(超必殺を含め 982 通り、失敗 0)。AI 同士の対戦(9組、ゲージ満タン)、ポーズ画面の技一覧の表示で、エラーなし。</li>
+<li>未対応: <code>docs/CharacterSetup.md</code> の skill(command / charge / all)は書き換えていない。今は全員コマンド入力。</li>
+<li>戻すとき: 変更前の <code>moves.config.js</code>・<code>characters.config.js</code>・<code>input.config.js</code>・<code>inputHistory.js</code>・<code>assets/*.data.js</code>・設計書は <code>Claude outputs\before_command_only</code> にある。</li>
+</ul>
 </main>
 <script>
 document.querySelectorAll('table').forEach(t => {

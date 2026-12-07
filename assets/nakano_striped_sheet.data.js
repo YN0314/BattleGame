@@ -51,3 +51,7 @@
     }
   };
 })();
+
+// 技のポーズの代用(2026-12-07。設計書 11b.66)。シートにないポーズを使う技は、代わりの絵(nakano_v)に切り替わってしまうので、
+// シートの近いポーズを割り当てる。PAPA KICK(flashkick。跳び上がりながらの蹴り)= 空中の強キック jumpHKick
+Game.Data.Sheets.nakano_striped_sheet.frames.flashkick = Game.Data.Sheets.nakano_striped_sheet.frames.jumpHKick;

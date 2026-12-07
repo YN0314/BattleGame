@@ -33,7 +33,9 @@
 
   // motion は「各段階で許される方向番号の配列」の並び。例: [[2],[3],[6]]
   // 新しい入力から古い方へたどり、最後の方向が leniency フレーム以内、全体が window フレーム以内なら成立
-  function matchMotion(a, facing, motion, windowFrames, leniency) {
+  //   noAfter(省略可)= 最後の段階のあとに、この方向が入っていたら成立させない。
+  //   →↓↘(対空)に [6] を付けると、前に歩きながらの ↓↘→ (→ ↓ ↘ →)を対空と読まない(↘ のあとに → がある)
+  function matchMotion(a, facing, motion, windowFrames, leniency, noAfter) {
     const n = a.length;
     let idx = motion.length - 1;
     let lastFrame = -1;
@@ -44,7 +46,11 @@
         idx--;
       }
     }
-    return idx < 0 && (n - 1 - lastFrame) <= leniency;
+    if (idx >= 0 || (n - 1 - lastFrame) > leniency) return false;
+    if (noAfter) {
+      for (let f = lastFrame + 1; f < n; f++) if (noAfter.indexOf(dirOf(a[f], facing)) >= 0) return false;
+    }
+    return true;
   }
 
   // ため技:直近 leniency フレーム以内に release の方向があり、その直前に hold の方向が
@@ -81,7 +87,7 @@
     const C = Game.Config.input.commands;
     if (cmd.type === 'charge') return matchCharge(hist[i], facing, cmd, C.leniencyFrames);
     return cmd.motions.some(function (m) {
-      return matchMotion(hist[i], facing, m, cmd.windowFrames || C.windowFrames, C.leniencyFrames);
+      return matchMotion(hist[i], facing, m, cmd.windowFrames || C.windowFrames, C.leniencyFrames, cmd.noAfter);
     });
   }
 
