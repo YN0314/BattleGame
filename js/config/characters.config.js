@@ -126,7 +126,7 @@ Game.Config.characters = {
   matsuzaki: {
     name: 'MATSUZAKI',
     stage: 'street', tag: 'PHOTO',
-    sprite: 'matsuzaki_v',
+    sprite: 'matsuzaki_coat',
     scale: 0.9,
     body: { walkSpeed: 1.7, jumpVelocity: -7.3 },
     normals: {
