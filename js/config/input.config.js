@@ -36,8 +36,13 @@ Game.Config.input = {
     // 昇竜拳風 →↓↘ + パンチ
     uppercut: { motions: [[[6], [2], [3]]] },
 
+    // 逆波動 ↓↙← + ボタン(キーボード向けに ↓← でも出る)
+    reverse: { motions: [[[2], [1], [4]], [[2], [4]]] },
+
     // 超必殺技(スターブラスト) ↓↘→↓↘→ + パンチ(キーボード向けに ↓→↓→ でも可)
     superfireball: { windowFrames: 40, motions: [[[2], [3], [6], [2], [3], [6]], [[2], [6], [2], [6]]] },
+    // 超必殺の投げ ←↙↓↘→ を2回 + パンチ(キーボード向けに ←↓→←↓→ でも可。技の一覧には先頭の ←↓→←↓→ を出す)
+    superthrow: { windowFrames: 50, motions: [[[4], [2], [6], [4], [2], [6]], [[4], [1], [2], [3], [6], [4], [1], [2], [3], [6]]] },
 
     // 叩きつけ(コマンド投げ) ←↙↓↘→ + パンチ(半回転。キーボード向けに ←↓→ などの省略も可)
     //   windowFrames をコマンドごとに指定できる(長いコマンドは長めに)
@@ -49,6 +54,8 @@ Game.Config.input = {
     // ソニックブーム風 ←ため→ + パンチ
     sonic: { type: 'charge', hold: [4, 1, 7], release: [6, 3, 9], chargeFrames: 36, gap: 4 },
     // サマーソルト風 ↓ため↑ + キック(↑でジャンプする前にキックを待つ猶予あり)
-    flashkick: { type: 'charge', hold: [2, 1, 3], release: [8, 7, 9], chargeFrames: 36, gap: 4 }
+    flashkick: { type: 'charge', hold: [2, 1, 3], release: [8, 7, 9], chargeFrames: 36, gap: 4 },
+    // 低い波 ↓ため→ + ボタン(←ため→ とは、ためる方向が違う。↙でためると ←ため→ のほうになる)
+    lowsonic: { type: 'charge', hold: [2], release: [6, 3], chargeFrames: 36, gap: 4 }   // ↗ は含めない(↓ため↑ のサマーソルトと区別するため)
   }
 };
