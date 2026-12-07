@@ -91,7 +91,7 @@ Game.Config.characters = {
   koshika: {
     name: 'KOSHIKA',
     stage: 'street', tag: 'PHOTO',
-    sprite: 'koshika_v',
+    sprite: 'koshika_sheet',
     body: { walkSpeed: 1.75, jumpVelocity: -7.4 },
     normals: {
       standPunch: 'standPunch', standKick: 'standKick',

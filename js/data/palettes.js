@@ -205,6 +205,8 @@ Game.Data.Looks.koshika_v = vecLook(
       g: '#303b60', G: '#1f2848', gh: '#4a5b88', pr: '#37436a', pr2: '#27315a', t: '#1c1c21', T: '#0e0e12', th: '#363640', x: '#16161b', X: '#08080b', xh: '#44444f' })
   ]);
 
+Game.Data.Looks.koshika_sheet = { style: 'sheet', sheet: 'koshika_sheet', fallback: 'koshika_v', palettes: Game.Data.Looks.koshika_v.palettes };
+
 // matsuzaki:肩までのダークブラウンのボブ、丸みのある顔、控えめな笑顔。ゆったりしたグレーのニット、黒いパンツ
 Game.Data.Looks.matsuzaki_v = vecLook(
   { hair: 'bob', hairOverTorso: true, lash: true, faceN: 2.3, faceRx: 28.5, faceRy: 34, faceLow: 1.16, mouthDy: 2.2, headDy: -0.75, headScale: 0.97, eyeK: 0.85, calm: true, smile: true, mouthClosed: true, browW: 2.0, blush: 0.55,
