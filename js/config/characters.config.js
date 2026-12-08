@@ -159,7 +159,7 @@ Game.Config.characters = {
   sasaki: {
     name: 'SASAKI',
     stage: 'street', tag: 'PHOTO',
-    sprite: 'sasaki_v',
+    sprite: 'sasaki_white',
     body: { walkSpeed: 1.65, jumpVelocity: -7.2 },
     normals: {
       standPunch: 'standPunch', standKick: 'standKick',

@@ -25,6 +25,7 @@ Game.Config.display = {
       ishii_v:         [1.3,  43.5, 12.0],
       matsuzaki_v:     [2.5,  44.5, 11.0],
       sasaki_v:        [2.0,  44.5, 13.5],
+      sasaki_white:    [1.25, 45.25, 8.0],
       takahashi_k:     [-1.2, 42.5, 12.0],
       ishii_k:         [0.5,  42.5, 11.0]
     },
