@@ -191,6 +191,8 @@ Game.Data.Looks.kira_v = vecLook(
       x: '#2a2018', X: '#140e0a', xh: '#6a5444' })
   ]);
 
+Game.Data.Looks.kira_sheet = { style: 'sheet', sheet: 'kira_sheet', fallback: 'kira_v', palettes: Game.Data.Looks.kira_v.palettes };
+
 // koshika:胸まである長い髪(根もとは暗い茶色、毛先は明るいブロンド)、小さな顔、笑顔。ゆったりしたグレーのVネックニット、黒いフレアパンツ、黒いフラットシューズ
 Game.Data.Looks.koshika_v = vecLook(
   { hair: 'long', hairOverTorso: true, hairFront: false, lash: true, faceN: 2.2, faceRx: 27, faceRy: 34, headScale: 0.97, eyeK: 1, calm: true, smile: true, browW: 2.0, blush: 0.6,
