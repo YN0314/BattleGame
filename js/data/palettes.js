@@ -258,6 +258,8 @@ Game.Data.Looks.sasaki_v = vecLook(
       x: '#e0b490', X: '#ba8966', xh: '#efccae' })
   ]);
 
+Game.Data.Looks.sasaki_white = { style: 'sheet', sheet: 'sasaki_sheet', fallback: 'sasaki_v', palettes: Game.Data.Looks.sasaki_v.palettes };
+
 // 持ち物の取り替え(held):技のポーズの「書類(paperHeld)・カバン(caseHeld)」の代わりに持たせるもの。{ ポーズ名: 持ち物の名前 }
 //   持ち物の絵は sprites.js の drawFx(panHeld = フライパン / plushHeld = ぬいぐるみ / coinHeld = コイン)
 Game.Data.Looks.koshika_v.held = { briefcase: 'panHeld' };        // KOSHIKA:FRYING PAN(キッチンカーの調理器具)
