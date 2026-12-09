@@ -68,7 +68,7 @@ Game.Config.characters = {
   kira: {
     name: 'KIRA',
     stage: 'street', tag: 'PHOTO',
-    sprite: 'kira_sheet',
+    sprite: 'kira_v',
     body: { walkSpeed: 1.55, jumpVelocity: -7.1 },
     normals: {
       standPunch: 'standPunch', standKick: 'standKick',
