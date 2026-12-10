@@ -76,6 +76,10 @@
         return hold(keys, 24, Object.assign({ tap: tap }, extra || {}));
       };
       const r = Math.random();
+      const shotTap = function (name) {                                           // 飛び道具は、弱・強をまぜて出す(強は速い)
+        const b = me.char.moves[name].button || 'punch';
+        return Math.random() < 0.5 ? 'h' + b : b;
+      };
 
       // ゲージがあれば、超必殺技を狙う
       if (sup && Math.random() < c.super) return hold([], 4, { tap: me.char.moves[sup].button || 'punch', special: sup });
@@ -98,7 +102,7 @@
         }
         if (r < c.aggression * 0.5) return hold([toward], rnd(8, 18));
         if (shot && r < c.aggression * 0.5 + 0.2 && Game.Logic.Projectile.countFor(me) === 0 && Math.random() < c.fireball * 1.5) {
-          return hold([], 4, { tap: me.char.moves[shot].button || 'punch', special: shot });
+          return hold([], 4, { tap: shotTap(shot), special: shot });
         }
         if (r < c.aggression) return hit(Math.random() < 0.45 ? 'standHKick' : 'standKick');   // 少し離れたら、リーチの長い強キック
         return hold([], rnd(6, 16));
@@ -108,7 +112,7 @@
         return hold([], 4, { tap: me.char.moves[buff].button || 'punch', special: buff });
       }
       if (shot && Game.Logic.Projectile.countFor(me) === 0 && Math.random() < c.fireball) {
-        return hold([], 4, { tap: me.char.moves[shot].button || 'punch', special: shot });
+        return hold([], 4, { tap: shotTap(shot), special: shot });
       }
       if (Math.random() < c.jump) return hold(['up', toward], 4);
       if (Math.random() < c.aggression + 0.2) return hold([toward], rnd(14, 30));

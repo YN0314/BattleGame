@@ -31,6 +31,7 @@
       this.stunFrames = 0;                    // のけぞり・ガード硬直・着地硬直の長さ
       this.wallPush = 0;                      // 画面端で動けなかった分(相手を押し返すのに使う)
       this.thrownHit = false;                 // 投げを受けたあとの動き(投げた側は、画面端でも押し返されない)
+      this.specialHeavy = false;              // いまの必殺技を、強ボタンで出したか(飛び道具の速さが変わる)
       this.backHeld = false;                  // 相手と反対方向を押しているか(ガードの条件)
       this.downHeld = false;                  // 下を押しているか(しゃがみガードの条件)
       this.upWait = 0;                        // ため技の「↑+ボタン」を待っているフレーム数(ジャンプを少し遅らせる)
@@ -193,7 +194,7 @@
         const atk = this.pressedAttack(input);
         if (special) {
           if (this.char.moves[special].throw) this.beginThrow(special, opponent);   // コマンド投げ
-          else this.startSpecial(special);
+          else this.startSpecial(special, input);
         } else if (this.tryThrow(input, opponent)) {
           // 投げが始まった(状態は tryThrow が切り替える)
         } else if (h.up) {
@@ -420,7 +421,7 @@
       const sm = this.char.moves[sp];
       if (sm.throw) return false;                          // コマンド投げへはキャンセルできない
       if (m.cancel === 'super' && !sm.cost) return false;
-      this.startSpecial(sp);
+      this.startSpecial(sp, input);
       return true;
     }
 
@@ -432,8 +433,9 @@
       this.setState(state);
     }
 
-    startSpecial(name) {
+    startSpecial(name, input) {
       const sm = this.char.moves[name];
+      this.specialHeavy = !!(input && input.pressed && (input.pressed.hpunch || input.pressed.hkick));   // 強パンチ・強キックで出したか
       if (sm.cost) {                          // 超必殺技:ゲージを消費して、演出を依頼する
         this.meter -= sm.cost;
         this.superEvent = { owner: this, move: sm };
@@ -457,12 +459,41 @@
       }
     }
 
+    // 飛び道具の速さの倍率:弱ボタンは遅く、強ボタンは元の速さ(超必殺技はどちらでも元の速さ)
+    projectileSpeedScale(m) {
+      if (m.cost) return 1;
+      const c = Game.Config.combat.projectileSpeed;
+      if (!c) return 1;
+      return this.specialHeavy ? c.heavy : c.light;
+    }
+
+    // 必殺技の、弱・強での倍率 { damage, recovery }:弱はダメージが小さく硬直が短い。超必殺技・投げ・回復技は、どちらも元のまま
+    specialScale(m) {
+      const c = Game.Config.combat.specialPower;
+      if (!c || m.cost || m.throw || m.gain) return { damage: 1, recovery: 1 };
+      return this.specialHeavy ? c.heavy : c.light;
+    }
+
+    // 必殺技を出したあとの硬直(フレーム)
+    specialRecovery(m) {
+      return Math.max(1, Math.round((m.recovery || 0) * this.specialScale(m).recovery));
+    }
+
+    // 攻撃が当たったときの技データ。必殺技は、弱・強に合わせてダメージを変えた写しを返す(通常技などは、そのままの技データ)
+    hitData() {
+      const m = this.moveData;
+      if (this.state !== 'special' || m.damage === undefined) return m;
+      const s = this.specialScale(m);
+      if (s.damage === 1) return m;
+      return Object.assign({}, m, { damage: Math.max(1, Math.round(m.damage * s.damage)) });
+    }
+
     // 必殺技:startup のフレームで飛び道具を出す/飛び上がる
     updateSpecial() {
       const m = this.moveData;
       this.attackFrame++;
       if (this.attackFrame === m.startup) {
-        if (m.projectile) Game.Logic.Projectile.spawn(this, m.projectile);
+        if (m.projectile) Game.Logic.Projectile.spawn(this, m.projectile, { speed: this.projectileSpeedScale(m), damage: this.specialScale(m).damage });
         if (m.gain) this.applyGain(m.gain);
         if (m.launch) {
           this.onGround = false;
@@ -476,7 +507,7 @@
       }
       this.vx = 0;
       if (m.advance && this.attackFrame > m.startup && this.attackFrame <= m.startup + m.active) this.moveX(this.facing * m.advance);   // 技の間、前へ進む
-      if (this.attackFrame >= m.startup + m.active + m.recovery) {
+      if (this.attackFrame >= m.startup + m.active + this.specialRecovery(m)) {
         this.move = null;
         this.setState('idle');
       }
@@ -505,7 +536,7 @@
         this.vx = 0;
         this.onGround = true;
         if (this.state === 'special' && m && m.landRecovery) {
-          this.stunFrames = m.landRecovery;   // 昇竜を外すと大きな着地硬直
+          this.stunFrames = Math.max(1, Math.round(m.landRecovery * this.specialScale(m).recovery));   // 昇竜を外すと大きな着地硬直(弱は短い)
           this.move = null;
           this.setState('landing');
         } else {
@@ -661,7 +692,7 @@
           const x = t < m.startup ? t / Math.max(1, m.startup) : 1;
           let pos = x * x;
           if (t >= m.startup + m.active) {
-            const r = (t - m.startup - m.active) / Math.max(1, m.recovery || 1);
+            const r = (t - m.startup - m.active) / Math.max(1, (this.state === 'special' ? this.specialRecovery(m) : m.recovery) || 1);
             const e = Math.min(1, r * 1.5);
             pos = 1 + e * e * (3 - 2 * e);
           } else if (t >= m.startup) {

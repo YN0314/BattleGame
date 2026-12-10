@@ -3,7 +3,8 @@
 //   command        : 必殺技のコマンド名(input.config.js の commands のキー)
 //   cost           : 必殺技ゲージの消費量(超必殺技)。足りないと出ない
 //   noMeter        : true ならこの技ではゲージがたまらない
-//   title          : 超必殺技の発動演出に出す名前(英大文字・数字のみ)
+//   label          : 技の名前(ポーズ画面の技の一覧に出る。日本語で書く)
+//   title          : 超必殺技の発動演出に出す名前(日本語・英大文字・数字。大きい文字で出るので、短めに)
 //   chip           : ガードされても、ダメージの何割かを削る(削り)
 //   button         : 必殺技を出すボタン('punch'(省略時) / 'kick')
 //   pose           : 使うポーズ名(省略すると技の枠の名前)
@@ -34,7 +35,7 @@
 //                    'high' = 上段(立ちガードのみ可) / 'low' = 下段(しゃがみガードのみ可) / 'mid' = 中段(どちらでも可)
 Game.Config.moves = {
   standPunch: {
-    label: 'L PUNCH',
+    label: '弱パンチ',
     cancel: 'special',
     startup: 4, active: 3, recovery: 8,
     damage: 5, hitstun: 14, knockback: 2.2, hitstop: 5,
@@ -42,7 +43,7 @@ Game.Config.moves = {
     hitbox: { x: 6, y: -40, w: 20, h: 8 }, level: 'mid'
   },
   standKick: {
-    label: 'L KICK',
+    label: '弱キック',
     cancel: 'special',
     startup: 7, active: 4, recovery: 12,
     damage: 8, hitstun: 18, knockback: 3.0, hitstop: 7,
@@ -78,7 +79,7 @@ Game.Config.moves = {
 
   // ---- 強攻撃(弱攻撃より、リーチが長く、振りが大きい=発生・硬直が遅い。そのぶん威力も高い) ----
   standHPunch: {
-    label: 'H PUNCH',
+    label: '強パンチ',
     cancel: 'special',
     startup: 9, active: 4, recovery: 17,
     advance: 1.8, advanceFrom: 6,                // 体ごと前へ流れる(出る少し前から)
@@ -87,7 +88,7 @@ Game.Config.moves = {
     hitbox: [{ t: 0, x: 6, y: -41, w: 24, h: 9 }, { t: 1, x: 6, y: -41, w: 33, h: 9 }], level: 'mid'
   },
   standHKick: {
-    label: 'H KICK',
+    label: '強キック',
     cancel: 'special',
     startup: 12, active: 5, recovery: 21,
     advance: 1.4, advanceFrom: 8,
@@ -129,7 +130,7 @@ Game.Config.moves = {
   //   projectile: speed=速さ(px/フレーム) offsetX/offsetY=出る位置 w/h=当たりの大きさ
   //               以降は通常技と同じ(damage, hitstun, knockback, hitstop, blockstun, blockKnockback, level)
   fireball: {
-    label: 'FIREBALL',
+    label: '火の玉',
     cancel: 'super',
     special: true, command: 'fireball',
     startup: 12, active: 0, recovery: 22,
@@ -143,7 +144,7 @@ Game.Config.moves = {
   //   invuln=技の出始めの無敵フレーム数  launch=飛び上がりの速さ(vy:上向きが負, vx:前へ)
   //   active=上昇中に攻撃判定が出ているフレーム数  landRecovery=着地後に動けないフレーム数
   uppercut: {
-    label: 'UPPERCUT',
+    label: 'アッパー',
     cancel: 'super',
     special: true, command: 'uppercut',
     startup: 3, active: 10, recovery: 0,
@@ -156,7 +157,7 @@ Game.Config.moves = {
   // ---- ため技 ----
   // ソニックブーム風:←ため→+パンチ。速くて小さい飛び道具。出したあとの隙は大きめ。
   sonic: {
-    label: 'SONIC',
+    label: 'ソニック',
     cancel: 'super',
     special: true, command: 'sonic', pose: 'fireball',
     startup: 10, active: 0, recovery: 26,
@@ -168,7 +169,7 @@ Game.Config.moves = {
   },
   // サマーソルト風:→↓↘+キック(2026-12-07 にため入力から変更)。跳びながら蹴り上げる。ダウンを奪う。
   flashkick: {
-    label: 'FLASH KICK',
+    label: 'フラッシュキック',
     cancel: 'super',
     special: true, command: 'uppercut', button: 'kick',
     startup: 4, active: 12, recovery: 0,
@@ -181,7 +182,7 @@ Game.Config.moves = {
   // ---- 投げ技(パンチ+キック同時押し)----
   // ガード中の相手にも成立する。相手が地上にいて、range 以内のときだけ。
   throw: {
-    label: 'THROW',
+    label: '投げ',
     throw: true, pose: 'throw',
     range: 32, grabDist: 26, hitFrame: 12, frames: 36, techFrames: 11,
     damage: 12, hitstun: 20, knockback: 2.6, hitstop: 8, knockdown: true,
@@ -191,7 +192,7 @@ Game.Config.moves = {
   // 叩きつけ(コマンド投げ):←↙↓↘→+パンチ。通常の投げより遠くまで届き、ダメージが大きい。
   // 相手を持ち上げて地面に叩きつける。外すと大きな隙。
   slam: {
-    label: 'SLAM',
+    label: '叩きつけ',
     throw: true, command: 'slam', pose: 'slam',
     needClose: 72, range: 52, grabDist: 26,
     liftStart: 6, lift: 26, hitFrame: 18, frames: 52, whiffFrames: 32, poseAt: [0, 6, 18, 30],
@@ -203,9 +204,9 @@ Game.Config.moves = {
   // スターブラスト:↓↘→↓↘→+パンチ(キーボード向けに ↓→↓→ でも可)。
   // 出始めに無敵。大きな飛び道具で、普通の飛び道具を打ち消して進む。ガードされても削る。
   superfireball: {
-    label: 'STAR BLAST',
+    label: 'スターブラスト',
     special: true, command: 'superfireball', pose: 'fireball',
-    cost: 100, noMeter: true, title: 'STAR BLAST', chip: 0.2,
+    cost: 100, noMeter: true, title: 'スターブラスト', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       speed: 4.2, offsetX: 24, offsetY: -34, w: 44, h: 30, big: true,
@@ -217,7 +218,7 @@ Game.Config.moves = {
   // ---- NAKAGAWA 専用技(characters.config.js の nakagawa が使う)----
   // 書類ばらまき:←ため→+パンチ。紙の束を低く速く飛ばす。軽いが隙が小さい。(projectile.look = 'paper' で紙の見た目)
   paperToss: {
-    label: 'PAPER TOSS',
+    label: '書類投げ',
     cancel: 'super',
     special: true, command: 'sonic', pose: 'paperToss',
     startup: 9, active: 0, recovery: 20,
@@ -229,7 +230,7 @@ Game.Config.moves = {
   },
   // カバン投げ:↓↘→+パンチ。ゆっくり大きく飛ぶ重い一撃。
   briefcase: {
-    label: 'BRIEFCASE',
+    label: '書類カバン',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'briefcase',
     startup: 16, active: 0, recovery: 26,
@@ -241,9 +242,9 @@ Game.Config.moves = {
   },
   // 残業突入(超必殺技):書類の嵐。大きな飛び道具で、普通の飛び道具を打ち消して進む。
   overtime: {
-    label: 'OVERTIME',
+    label: '残業',
     special: true, command: 'superfireball', pose: 'overtime',
-    cost: 100, noMeter: true, title: 'OVERTIME', chip: 0.2,
+    cost: 100, noMeter: true, title: '残業', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       look: 'paper', speed: 3.8, offsetX: 24, offsetY: -34, w: 48, h: 34, big: true,
@@ -255,7 +256,7 @@ Game.Config.moves = {
   // ---- 仮キャラ用の専用技 ----
   // advance = 技が出ている間(active)、前へ進む速さ
   flyKick: {                         // MEI:飛燕脚(前へ踏み込む飛び蹴り)。↓↘→+キック(2026-12-07 に →↓↘ から変更。ISHII の CRAMPON)
-    label: 'FLY KICK',
+    label: '飛び蹴り',
     cancel: 'super',
     special: true, command: 'fireball', button: 'kick', pose: 'flyKick',
     startup: 8, active: 10, recovery: 16, advance: 2.8,
@@ -264,7 +265,7 @@ Game.Config.moves = {
     hitbox: { x: 4, y: -38, w: 30, h: 13 }, level: 'mid'
   },
   tackle: {                          // BORIS:ショルダータックル(重いが大きく進む)
-    label: 'TACKLE',
+    label: 'タックル',
     cancel: 'super',
     special: true, command: 'sonic', pose: 'tackle',
     startup: 12, active: 12, recovery: 24, advance: 3.4,
@@ -273,7 +274,7 @@ Game.Config.moves = {
     hitbox: { x: 2, y: -40, w: 26, h: 36 }, level: 'mid'
   },
   spinKick: {                        // ISA:回転蹴り(カポエイラ風)
-    label: 'SPIN KICK',
+    label: '回転蹴り',
     cancel: 'super',
     special: true, command: 'uppercut', button: 'kick', pose: 'spinKick',
     startup: 9, active: 12, recovery: 18, advance: 2.2,
@@ -282,7 +283,7 @@ Game.Config.moves = {
     hitbox: { x: 2, y: -50, w: 30, h: 26 }, level: 'high'
   },
   straight: {                        // JAX:ダッシュストレート(踏み込んで打つ強いパンチ)
-    label: 'STRAIGHT',
+    label: 'ストレート',
     cancel: 'super',
     special: true, command: 'sonic', pose: 'straight',
     startup: 10, active: 6, recovery: 20, advance: 3.2,
@@ -291,7 +292,7 @@ Game.Config.moves = {
     hitbox: { x: 8, y: -43, w: 28, h: 11 }, level: 'mid'
   },
   chakram: {                         // PRIYA:円盤(掌底で飛ばす回転する輪)
-    label: 'CHAKRAM',
+    label: 'チャクラム',
     cancel: 'super',
     special: true, command: 'sonic', pose: 'palmStrike',
     startup: 10, active: 0, recovery: 22,
@@ -311,7 +312,7 @@ Game.Config.moves = {
   // ---- IMAI(社長・誤記に強い):all(コマンド・ため・投げ)----
   // 決裁印:↓↘→+パンチ。ゆっくり大きく飛ぶ重い一撃(決裁は重い)
   stamp: {
-    label: 'STAMP',
+    label: 'ハンコ',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'fireball',
     startup: 15, active: 0, recovery: 28,
@@ -323,7 +324,7 @@ Game.Config.moves = {
   },
   // 赤ペン訂正:←ため→+キック。誤記を見逃さない、細く速い赤い線
   redpen: {
-    label: 'RED PEN',
+    label: '赤ペン',
     cancel: 'super',
     special: true, command: 'sonic', button: 'kick', pose: 'fireball',
     startup: 8, active: 0, recovery: 18,
@@ -335,7 +336,7 @@ Game.Config.moves = {
   },
   // 解雇:←↙↓↘→+パンチ(コマンド投げ)。淡々と告げる(IMAI は slam の絵がないので throw の絵を使う)
   fired: {
-    label: 'FIRED',
+    label: 'クビ',
     throw: true, command: 'slam', pose: 'throw',
     needClose: 66, range: 48, grabDist: 24,
     liftStart: 6, lift: 22, hitFrame: 16, frames: 48, whiffFrames: 30,
@@ -344,9 +345,9 @@ Game.Config.moves = {
   },
   // 企業買収(超必殺・飛び道具):↓↘→↓↘→+パンチ。巨大な決裁印が、小さな印を従えて進む
   takeover: {
-    label: 'TAKEOVER',
+    label: '敵対的買収',
     special: true, command: 'superfireball', pose: 'fireball',
-    cost: 100, noMeter: true, title: 'TAKEOVER', chip: 0.2,
+    cost: 100, noMeter: true, title: '敵対的買収', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       look: 'stamp', speed: 3.4, offsetX: 24, offsetY: -34, w: 46, h: 36, big: true,
@@ -356,9 +357,9 @@ Game.Config.moves = {
   },
   // 組織再編(超必殺・投げ):←↙↓↘→を2回+パンチ。つかんだら離さない
   restructure: {
-    label: 'RESTRUCTURE',
+    label: 'リストラ',
     throw: true, command: 'superthrow', pose: 'throw',
-    cost: 100, noMeter: true, title: 'RESTRUCTURE',
+    cost: 100, noMeter: true, title: 'リストラ',
     needClose: 70, range: 50, grabDist: 24,
     liftStart: 8, lift: 30, hitFrame: 24, frames: 64, whiffFrames: 34,
     damage: 40, hitstun: 30, knockback: 2.0, hitstop: 16, knockdown: true,
@@ -368,7 +369,7 @@ Game.Config.moves = {
   // ---- TAKAHASHI(敏腕営業・ギャグ好き):charge ----
   // 名刺ショット:↓↘→+パンチ。速く、軽い
   cardshot: {
-    label: 'CARD SHOT',
+    label: '名刺ショット',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'paperToss',
     startup: 9, active: 0, recovery: 20,
@@ -380,7 +381,7 @@ Game.Config.moves = {
   },
   // 定時スライド:↓↘→+キック。足元へ滑り込む下段(定時で帰るための全力)
   slide: {
-    label: 'TEIJI SLIDE',
+    label: '定時スライド',
     cancel: 'super',
     special: true, command: 'fireball', button: 'kick', pose: 'tackle',
     startup: 10, active: 14, recovery: 22, advance: 3.6,
@@ -390,7 +391,7 @@ Game.Config.moves = {
   },
   // ダジャレ:↓ため→+パンチ。笑い声(HA / HO)の吹き出しが、ゆっくり大きく飛ぶ
   punbomb: {
-    label: 'PUN BOMB',
+    label: 'ダジャレ爆弾',
     cancel: 'super',
     special: true, command: 'lowsonic', pose: 'palmStrike',
     startup: 14, active: 0, recovery: 30,
@@ -402,9 +403,9 @@ Game.Config.moves = {
   },
   // 最終決裁(超必殺・飛び道具):↓↘→↓↘→+パンチ。名刺の嵐
   finalapproval: {
-    label: 'FINAL APPROVAL',
+    label: '最終決裁',
     special: true, command: 'superfireball', pose: 'overtime',
-    cost: 100, noMeter: true, title: 'FINAL APPROVAL', chip: 0.2,
+    cost: 100, noMeter: true, title: '最終決裁', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       look: 'card', speed: 3.8, offsetX: 24, offsetY: -34, w: 48, h: 34, big: true,
@@ -416,7 +417,7 @@ Game.Config.moves = {
   // ---- KOSHIKA(営業・人事・キッチンカー・タバコ):command ----
   // フライパン:↓↘→+パンチ。山なりに飛ぶ(近い相手の頭の上を越え、中間の距離に落ちる)
   fryingpan: {
-    label: 'FRYING PAN',
+    label: 'フライパン',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'briefcase',
     startup: 16, active: 0, recovery: 28,
@@ -428,7 +429,7 @@ Game.Config.moves = {
   },
   // 煙:↓↘→+キック。ゆっくり漂う煙。威力は小さいが、長くその場に残って近づきにくくする
   smoke: {
-    label: 'SMOKE',
+    label: '煙',
     cancel: 'super',
     special: true, command: 'fireball', button: 'kick', pose: 'idle',
     startup: 14, active: 0, recovery: 16,
@@ -440,7 +441,7 @@ Game.Config.moves = {
   },
   // キッチンカーの突進:↓↘→+キック。重く、大きく進む
   delivery: {
-    label: 'DELIVERY',
+    label: 'デリバリー',
     cancel: 'super',
     special: true, command: 'fireball', button: 'kick', pose: 'tackle',
     startup: 12, active: 14, recovery: 26, advance: 3.8,
@@ -450,16 +451,16 @@ Game.Config.moves = {
   },
   // 一服:↓↙←+パンチ。体力とゲージが少し増える。出している間は無防備(KOSHIKA・SASAKI)
   smokebreak: {
-    label: 'SMOKE BREAK',
+    label: '一服',
     special: true, command: 'reverse', pose: 'crouch',
     startup: 12, active: 0, recovery: 40,
     gain: { meter: 40, health: 4 }
   },
   // キッチンカー(超必殺・飛び道具):↓↘→↓↘→+パンチ。白いバンが、画面を横切る
   foodtruck: {
-    label: 'FOOD TRUCK',
+    label: 'キッチンカー',
     special: true, command: 'superfireball', pose: 'fireball',
-    cost: 100, noMeter: true, title: 'FOOD TRUCK', chip: 0.2,
+    cost: 100, noMeter: true, title: 'キッチンカー', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       look: 'truck', speed: 3.6, offsetX: 28, offsetY: -18, w: 46, h: 32, big: true,
@@ -471,7 +472,7 @@ Game.Config.moves = {
   // ---- MATSUZAKI(優しい・厳しい・かわいいもの好き):charge ----
   // ぬいぐるみ:↓↘→+パンチ。山なりに飛ぶ
   plushtoss: {
-    label: 'PLUSH TOSS',
+    label: 'ぬいぐるみ投げ',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'paperToss',
     startup: 12, active: 0, recovery: 24,
@@ -483,7 +484,7 @@ Game.Config.moves = {
   },
   // 厳しい指導:↓↘→+キック。踏み込んで、まっすぐ打つ(厳しい面)
   strict: {
-    label: 'STRICT',
+    label: 'スパルタ',
     cancel: 'super',
     special: true, command: 'fireball', button: 'kick', pose: 'straight',
     startup: 11, active: 6, recovery: 22, advance: 3.0,
@@ -493,7 +494,7 @@ Game.Config.moves = {
   },
   // 踏み込み蹴り:↓↘→+キック。前へ踏み出して、遠くまで届く蹴り(2026-12-07。踏み込み技を持たないキャラの共通技。名前はキャラごとに付ける)
   lunge: {
-    label: 'LUNGE',
+    label: '踏み込み蹴り',
     cancel: 'super',
     special: true, command: 'fireball', button: 'kick', pose: 'standHKick',
     startup: 11, active: 6, recovery: 22, advance: 3.2,
@@ -503,16 +504,16 @@ Game.Config.moves = {
   },
   // やさしさ:↓ため↑+パンチ。両手を広げて、体力とゲージが増える(優しい面)。出している間は無防備
   cuddle: {
-    label: 'CUDDLE',
+    label: 'ハグ',
     special: true, command: 'flashkick', pose: 'throw',
     startup: 14, active: 0, recovery: 38,
     gain: { meter: 25, health: 8 }
   },
   // 愛の鞭(超必殺・投げ):←↙↓↘→を2回+パンチ。抱きしめてから、叩きつける
   toughlove: {
-    label: 'TOUGH LOVE',
+    label: '愛のムチ',
     throw: true, command: 'superthrow', pose: 'slam',
-    cost: 100, noMeter: true, title: 'TOUGH LOVE',
+    cost: 100, noMeter: true, title: '愛のムチ',
     needClose: 70, range: 50, grabDist: 24,
     liftStart: 8, lift: 30, hitFrame: 22, frames: 62, whiffFrames: 34, poseAt: [0, 8, 22, 34],
     damage: 40, hitstun: 30, knockback: 1.6, hitstop: 16, knockdown: true,
@@ -522,7 +523,7 @@ Game.Config.moves = {
   // ---- ISHII(登山・ドライ):charge ----
   // 雪玉:↓↘→+パンチ
   snowball: {
-    label: 'SNOWBALL',
+    label: '雪玉',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'paperToss',
     startup: 10, active: 0, recovery: 22,
@@ -534,9 +535,9 @@ Game.Config.moves = {
   },
   // 雪崩(超必殺・飛び道具):↓↘→↓↘→+パンチ。大小の雪の塊がなだれ込む
   avalanche: {
-    label: 'AVALANCHE',
+    label: '雪崩',
     special: true, command: 'superfireball', pose: 'overtime',
-    cost: 100, noMeter: true, title: 'AVALANCHE', chip: 0.2,
+    cost: 100, noMeter: true, title: '雪崩', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       look: 'snow', speed: 3.8, offsetX: 24, offsetY: -30, w: 52, h: 40, big: true,
@@ -548,7 +549,7 @@ Game.Config.moves = {
   // ---- NAKANO(インフラ・ムードメーカー・子持ち・タバコ):charge ----
   // パケット:↓↘→+パンチ。水色の四角がつながって飛ぶ。速い
   packet: {
-    label: 'PACKET',
+    label: 'パケット',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'fireball',
     startup: 8, active: 0, recovery: 18,
@@ -560,7 +561,7 @@ Game.Config.moves = {
   },
   // 負荷分散:←ため→+キック。3方向に広がるパケット(冗長構成)
   balancer: {
-    label: 'BALANCER',
+    label: 'バランサー',
     cancel: 'super',
     special: true, command: 'sonic', button: 'kick', pose: 'fireball',
     startup: 12, active: 0, recovery: 26,
@@ -573,16 +574,16 @@ Game.Config.moves = {
   },
   // 応援:↓ため↑+パンチ。こぶしを突き上げて、ゲージが増える(ムードメーカー)。出している間は無防備
   cheerup: {
-    label: 'CHEER UP',
+    label: '応援',
     special: true, command: 'flashkick', pose: 'uppercut',
     startup: 10, active: 0, recovery: 34,
     gain: { meter: 50, health: 3 }
   },
   // DDoS攻撃(超必殺・飛び道具):↓↘→↓↘→+パンチ。大量のパケット
   ddos: {
-    label: 'DDOS',
+    label: 'ディードス',
     special: true, command: 'superfireball', pose: 'fireball',
-    cost: 100, noMeter: true, title: 'DDOS', chip: 0.2,
+    cost: 100, noMeter: true, title: 'ディードス', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       look: 'packet', speed: 4.0, offsetX: 24, offsetY: -34, w: 50, h: 34, big: true,
@@ -594,7 +595,7 @@ Game.Config.moves = {
   // ---- SASAKI(真面目・引っ込み思案・頑張り屋・タバコ):command ----
   // ホットフィックス:↓↘→+パンチ。緑の文字のコード画面が飛ぶ
   hotfix: {
-    label: 'HOTFIX',
+    label: '緊急修正',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'paperToss',
     startup: 12, active: 0, recovery: 22,
@@ -606,7 +607,7 @@ Game.Config.moves = {
   },
   // 頑張りの突進:↓↘→+キック。体ごと、まっすぐ
   tryhard: {
-    label: 'TRY HARD',
+    label: 'ド根性',
     cancel: 'super',
     special: true, command: 'fireball', button: 'kick', pose: 'tackle',
     startup: 12, active: 12, recovery: 24, advance: 3.4,
@@ -616,16 +617,16 @@ Game.Config.moves = {
   },
   // 引っ込み:↓↙←+キック。後ろへ跳んで、身をかわす(出始めは無敵。攻撃はしない)
   hide: {
-    label: 'HIDE',
+    label: '雲隠れ',
     special: true, command: 'reverse', button: 'kick', pose: 'jump',
     startup: 2, active: 0, recovery: 0, invuln: 16,
     launch: { vy: -5.2, vx: -2.8 }, landRecovery: 6
   },
   // 行進(超必殺・投げ):←↙↓↘→を2回+パンチ。休まず、おわらない
   deathmarch: {
-    label: 'DEATH MARCH',
+    label: 'デスマーチ',
     throw: true, command: 'superthrow', pose: 'slam',
-    cost: 100, noMeter: true, title: 'DEATH MARCH',
+    cost: 100, noMeter: true, title: 'デスマーチ',
     needClose: 70, range: 50, grabDist: 24,
     liftStart: 8, lift: 28, hitFrame: 22, frames: 62, whiffFrames: 34, poseAt: [0, 8, 22, 34],
     damage: 42, hitstun: 30, knockback: 1.4, hitstop: 16, knockdown: true,
@@ -635,7 +636,7 @@ Game.Config.moves = {
   // ---- KIRA(投資好き・声が通る・かっこいい):charge ----
   // コイン:↓↘→+パンチ。回る硬貨を、指ではじく
   coinshot: {
-    label: 'COIN SHOT',
+    label: 'コインショット',
     cancel: 'super',
     special: true, command: 'fireball', pose: 'paperToss',
     startup: 9, active: 0, recovery: 20,
@@ -647,7 +648,7 @@ Game.Config.moves = {
   },
   // 声:←ため→+キック。縦に広い音の波(通る声)。当たると大きく押し返す
   voice: {
-    label: 'VOICE',
+    label: '大声',
     cancel: 'super',
     special: true, command: 'sonic', button: 'kick', pose: 'fireball',
     startup: 13, active: 0, recovery: 26,
@@ -659,9 +660,9 @@ Game.Config.moves = {
   },
   // 暴騰(超必殺・飛び道具):↓↘→↓↘→+パンチ。巨大なコイン
   bullrun: {
-    label: 'BULL RUN',
+    label: '強気相場',
     special: true, command: 'superfireball', pose: 'fireball',
-    cost: 100, noMeter: true, title: 'BULL RUN', chip: 0.2,
+    cost: 100, noMeter: true, title: '強気相場', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       look: 'coin', speed: 4.2, offsetX: 24, offsetY: -34, w: 44, h: 44, big: true,
@@ -673,7 +674,7 @@ Game.Config.moves = {
   // ---- NAKAGAWA(真面目・技術好き):command ----
   // コミット:↓↘→+キック。踏み込んで、まっすぐ打つ(変更を確定させる)
   commit: {
-    label: 'COMMIT',
+    label: 'コミット',
     cancel: 'super',
     special: true, command: 'fireball', button: 'kick', pose: 'straight',
     startup: 10, active: 6, recovery: 20, advance: 3.2,

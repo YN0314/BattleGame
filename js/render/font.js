@@ -1,5 +1,6 @@
 // 3x5ドットの小さな文字。英大文字・数字・一部の記号のみ。
 // ブラウザのフォントに頼らず、ドット絵の画面にそのまま描けるようにするため。
+// 日本語(ひらがな・カタカナ・漢字など、この表にない全角の文字)だけは、ブラウザの日本語フォントで描く(技の名前など)。
 (function () {
   'use strict';
 
@@ -77,8 +78,18 @@
     return (fineCache[ch] = runs);
   }
 
+  // ---- 日本語 ----
+  // 3x5の文字にない全角の文字は、ブラウザの日本語フォントで描く(漢字の細かい線が読めるよう、英字より少し大きくする)。
+  // 画面は pixelScale 倍の細かさで描いているので、小さい文字でもくっきり出る。
+  const JP_FAMILY = '"Yu Gothic UI","Meiryo","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","MS Gothic",sans-serif';
+  function isWide(ch) { return !G[ch] && ch.charCodeAt(0) > 0x7f; }
+  function jpEm(scale) { return Math.max(9, 5.6 * scale); }                       // 全角1文字の大きさ
+  function advance(ch, scale) { return isWide(ch) ? jpEm(scale) + 0.5 * scale : 4 * scale; }   // 次の文字までの幅(英字は 文字幅3 + 字間1)
+
   function measure(text, scale) {
-    return text.length * 4 * scale - scale;           // 文字幅3 + 字間1
+    let w = 0;
+    for (let i = 0; i < text.length; i++) w += advance(text[i], scale);
+    return w - scale;                                 // 最後の字間はひく
   }
 
   function drawPlain(ctx, text, x, y, scale, color) {
@@ -86,15 +97,27 @@
     const u = scale / FINE;                                   // 細かい1マスの大きさ
     const R = Math.max(1, Math.round(Game.Config.display.pixelScale || 1));
     const snap = function (v) { return Math.round(v * R) / R; };  // 画面のドットの境目にそろえる(すき間・ずれ防止)
+    let ox = x;
     for (let i = 0; i < text.length; i++) {
-      const runs = fineRuns(text[i]);
-      const ox = x + i * 4 * scale;
+      const ch = text[i];
+      if (isWide(ch)) {                                       // 日本語:ブラウザのフォントで、英字の行の中央にそろえて描く
+        ctx.save();
+        ctx.font = 'bold ' + jpEm(scale) + 'px ' + JP_FAMILY;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = color;
+        ctx.fillText(ch, ox, y + 2.5 * scale);
+        ctx.restore();
+        ox += advance(ch, scale);
+        continue;
+      }
+      const runs = fineRuns(ch);
       for (let k = 0; k < runs.length; k++) {
         const r = runs[k];
         const x0 = snap(ox + r.x * u), x1 = snap(ox + (r.x + r.w) * u);
         const y0 = snap(y + r.y * u), y1 = snap(y + (r.y + 1) * u);
         if (x1 > x0 && y1 > y0) ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       }
+      ox += 4 * scale;
     }
   }
 

@@ -203,7 +203,7 @@
     // 超必殺技の発動演出:世界を止め、画面を暗くして技名を出す
     startFlash: function (ev) {
       const len = Game.Config.game.superFlashFrames;
-      this.flash = { frame: 0, len: len, title: ev.move.title || 'SUPER', owner: ev.owner.index,
+      this.flash = { frame: 0, len: len, title: ev.move.title || '超必殺技', owner: ev.owner.index,
         char: ev.owner.char.id, palette: ev.owner.palette, tag: ev.owner.char.name };    // カットインに出すキャラ
       this.hitstop = Math.max(this.hitstop, len);
       Game.Core.Sound.play('super');

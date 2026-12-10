@@ -246,7 +246,7 @@
   function drawTrain(ctx, scene) {
     const Font = Game.Render.Font, D = Game.Config.display;
     const list = scene.moveList();
-    const x = 4, y = 30, w = 176, rowH = 9, h = 20 + list.length * rowH + 16;
+    const x = 4, y = 30, w = 176, rowH = 11, h = 20 + list.length * rowH + 16;     // 技名は日本語(英字より大きい)なので、行の間を少し広げる
     ctx.fillStyle = 'rgba(5,5,12,0.72)';
     ctx.fillRect(x, y, w, h);
     Font.draw(ctx, 'TRAINING', x + 4, y + 4, 1, '#ffe56a', 'left', null);
@@ -302,17 +302,31 @@
     ctx.drawImage(img, ax - ox / RES * k, ay - oy / RES * k, img.width / RES * k, img.height / RES * k);
     // 数値
     const st = [];
-    if (m.damage !== undefined) st.push('DMG ' + m.damage);
-    else if (m.projectile) st.push('DMG ' + m.projectile.damage);
+    // 弱・強で変わる必殺技(超必殺技・投げ・回復技は除く)は、ダメージと硬直を「弱/強」の形で、2行目に出す
+    const sp = Game.Config.combat.specialPower;
+    const lh = !!sp && fi.char.specials.indexOf(sel.name) >= 0 && !m.cost && !m.throw && !m.gain;
+    if (!lh) {
+      if (m.damage !== undefined) st.push('DMG ' + m.damage);
+      else if (m.projectile) st.push('DMG ' + m.projectile.damage);
+    }
     if (m.startup !== undefined) st.push('START ' + m.startup);
     if (m.active) st.push('ACTIVE ' + m.active);
-    if (m.recovery) st.push('RECOVER ' + m.recovery);
+    if (m.recovery && !lh) st.push('RECOVER ' + m.recovery);
     if (m.cost) st.push('GAUGE ' + m.cost);
     if (m.gain) {                                                  // 回復・ゲージ増加の技
       if (m.gain.health) st.push('HEAL +' + m.gain.health);
       if (m.gain.meter) st.push('GAUGE +' + m.gain.meter);
     }
     Font.draw(ctx, st.join('  '), 286, 164, 1, '#c8d0f0', 'center', null);
+    if (lh) {
+      const base = m.damage !== undefined ? m.damage : (m.projectile ? m.projectile.damage : undefined);
+      const lhv = function (v, k) { return Math.max(1, Math.round(v * sp.light[k])) + '/' + Math.max(1, Math.round(v * sp.heavy[k])); };
+      const two = [];
+      if (base !== undefined) two.push('DMG ' + lhv(base, 'damage'));
+      if (m.recovery) two.push('RECOVER ' + lhv(m.recovery, 'recovery'));
+      if (m.landRecovery) two.push('LAND ' + lhv(m.landRecovery, 'recovery'));
+      if (two.length) Font.draw(ctx, 'L/H  ' + two.join('  '), 286, 172, 1, '#ffe56a', 'center', null);
+    }
     Font.draw(ctx, 'UP DOWN: MOVE   LEFT RIGHT: PLAYER   ENTER: RESUME', D.width / 2, 192, 1, '#9fb0e8', 'center', '#05050a');
   }
 
@@ -396,8 +410,8 @@
     g.addColorStop(0, 'rgba(5,6,20,0.78)'); g.addColorStop(0.5, 'rgba(5,6,20,0.25)'); g.addColorStop(1, 'rgba(5,6,20,0.6)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, D.width, D.height);
 
-    logo(ctx, 'NIGHT', cx, 18, 8, '#ffe56a', '#7a1c10', '#b0361c', t, 0);
-    logo(ctx, 'FIGHTER', cx, 64, 8, '#ffffff', '#1c2a6a', '#3a56b8', t, 60);
+    logo(ctx, 'BRAVE', cx, 18, 8, '#ffe56a', '#7a1c10', '#b0361c', t, 0);
+    logo(ctx, 'FIGHTERS', cx, 64, 8, '#ffffff', '#1c2a6a', '#3a56b8', t, 60);
 
     if (scene.stage === 'press') {
       if (Math.floor(t / 30) % 2 === 0) {

@@ -35,8 +35,8 @@ Game.Config.characters = {
     overrides: {
       standPunch: { hitbox: { x: 6, y: -40, w: 24, h: 8 } },               // リーチが長い
       standKick: { damage: 9 },
-      uppercut: { label: 'REFACTOR', damage: 14 },                          // →↓↘+P:対空(技術好き:構造を作り直す)
-      flashkick: { label: 'HEEL KICK', damage: 13 }                          // →↓↘+K:ヒールキック
+      uppercut: { label: 'リファクタ', damage: 14 },                          // →↓↘+P:対空(技術好き:構造を作り直す)
+      flashkick: { label: 'ヒールキック', damage: 13 }                          // →↓↘+K:ヒールキック
     }
   },
 
@@ -56,9 +56,9 @@ Game.Config.characters = {
     },
     specials: ['restructure', 'takeover', 'uppercut', 'flashkick', 'stamp', 'lunge'],   // ←↓→←↓→ は ↓→↓→ を含むので、投げの超必殺(restructure)を飛び道具の超必殺(takeover)より先に判定する
     overrides: {
-      uppercut: { label: 'DECISION', damage: 14 },
-      flashkick: { label: 'DISMISS', damage: 14 },
-      lunge: { label: 'TOP DOWN', damage: 14 }
+      uppercut: { label: '決断', damage: 14 },
+      flashkick: { label: '解雇', damage: 14 },
+      lunge: { label: 'トップダウン', damage: 14 }
     }
   },
 
@@ -79,9 +79,9 @@ Game.Config.characters = {
     specials: ['bullrun', 'uppercut', 'flashkick', 'coinshot', 'lunge'],
     overrides: {
       crouchKick: { damage: 7 },
-      uppercut: { label: 'RALLY', damage: 14 },
-      flashkick: { label: 'CUT LOSS', damage: 13 },                      // 対空なので、ほかのキャラと同じく前へ跳ぶ(以前は後ろへ跳んでいた)
-      lunge: { label: 'GO LONG' }
+      uppercut: { label: '急騰', damage: 14 },
+      flashkick: { label: '損切り', damage: 13 },                      // 対空なので、ほかのキャラと同じく前へ跳ぶ(以前は後ろへ跳んでいた)
+      lunge: { label: 'ゴーロング' }
     }
   },
 
@@ -102,8 +102,8 @@ Game.Config.characters = {
     specials: ['foodtruck', 'uppercut', 'flashkick', 'fryingpan', 'delivery'],
     overrides: {
       standKick: { damage: 9 },
-      uppercut: { label: 'WOK FIRE', damage: 13 },
-      flashkick: { label: 'FLAMBE', damage: 12 }
+      uppercut: { label: '強火炒め', damage: 13 },
+      flashkick: { label: 'フランベ', damage: 12 }
     }
   },
 
@@ -124,9 +124,9 @@ Game.Config.characters = {
     specials: ['ddos', 'uppercut', 'flashkick', 'packet', 'lunge'],
     overrides: {
       standPunch: { damage: 6 },
-      uppercut: { label: 'CHEER UP', damage: 13 },
-      flashkick: { label: 'PAPA KICK', damage: 13 },
-      lunge: { label: 'DEPLOY' }
+      uppercut: { label: '応援', damage: 13 },
+      flashkick: { label: 'パパキック', damage: 13 },
+      lunge: { label: 'デプロイ' }
     }
   },
 
@@ -148,8 +148,8 @@ Game.Config.characters = {
     specials: ['toughlove', 'uppercut', 'flashkick', 'plushtoss', 'strict'],
     overrides: {
       standKick: { damage: 8 },
-      uppercut: { label: 'UPLIFT', damage: 13 },
-      flashkick: { label: 'PIROUETTE', damage: 12 }
+      uppercut: { label: 'リフトアップ', damage: 13 },
+      flashkick: { label: 'ピルエット', damage: 12 }
     }
   },
 
@@ -169,8 +169,8 @@ Game.Config.characters = {
     },
     specials: ['deathmarch', 'uppercut', 'flashkick', 'hotfix', 'tryhard'],
     overrides: {
-      uppercut: { label: 'ALL NIGHTER', damage: 13 },
-      flashkick: { label: 'LAST SPURT', damage: 12 }
+      uppercut: { label: '徹夜', damage: 13 },
+      flashkick: { label: 'ラストスパート', damage: 12 }
     }
   },
   // kira さんの brave-fighters から:タカハシ(ID は takahashi_k)。営業・敏腕・ギャグ好き。絵は kira さんの画像(takahashi_k_sheet)
@@ -189,8 +189,8 @@ Game.Config.characters = {
     },
     specials: ['finalapproval', 'uppercut', 'flashkick', 'cardshot', 'slide'],
     overrides: {
-      uppercut: { label: 'CLOSING', damage: 14 },
-      flashkick: { label: 'UPSELL', damage: 12 }
+      uppercut: { label: 'クロージング', damage: 14 },
+      flashkick: { label: 'アップセル', damage: 12 }
     }
   },
   // kira さんの brave-fighters から:ケンタロウ = ISHII(ID は ishii_k)。アプリケーションエンジニア・登山・淡泊・ドライ。絵は kira さんの画像(ishii_k_sheet。社内用)
@@ -209,9 +209,9 @@ Game.Config.characters = {
     },
     specials: ['avalanche', 'uppercut', 'flashkick', 'snowball', 'flyKick'],
     overrides: {
-      flyKick: { label: 'CRAMPON', damage: 12 },
-      uppercut: { label: 'ICE AXE', damage: 14 },
-      flashkick: { label: 'SUMMIT', launch: { vy: -8.6, vx: 1.0 }, damage: 13 }
+      flyKick: { label: 'アイゼン', damage: 12 },
+      uppercut: { label: 'ピッケル', damage: 14 },
+      flashkick: { label: '登頂', launch: { vy: -8.6, vx: 1.0 }, damage: 13 }
     }
   },
 };

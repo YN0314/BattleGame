@@ -4,6 +4,7 @@
 //     vy / gravity : 縦の初速と、毎フレーム足す重さ。vy を上向き(負)、gravity を正にすると山なりに飛び、地面に落ちると消える
 //     life         : この長さ(フレーム)で消える(煙のように、その場にとどまるもの用)
 //     spread       : [{ vy, dy }, ...] と書くと、1回の技で、この数だけ弾が出る(vy=縦の初速、dy=出る高さのずれ)
+//   spawn の scale : { speed, damage }。横の速さとダメージに掛ける倍率(弱ボタンで出した弾を遅く・弱くする。combat.config.js の projectileSpeed・specialPower)
 (function () {
   'use strict';
 
@@ -14,14 +15,17 @@
   }
 
   class Projectile {
-    constructor(owner, def) {
+    constructor(owner, def, scale) {
       this.owner = owner;
       this.def = def;                        // moves.config の projectile 項目
       this.dir = owner.facing;
       const s = owner.char.scale || 1;       // 手元から出るので、出る位置は持ち主の大きさに合わせる(飛び道具そのものの大きさ・速さは変えない)
       this.x = owner.x + this.dir * def.offsetX * s;
       this.y = owner.y + def.offsetY * s;
-      this.vx = this.dir * def.speed;
+      const sc = scale || {};
+      this.vx = this.dir * def.speed * (sc.speed === undefined ? 1 : sc.speed);
+      // 当たったときに使う技データ。ダメージの倍率があれば、ダメージだけ変えた写しを使う(元の def は変えない)
+      this.hitDef = (sc.damage === undefined || sc.damage === 1) ? def : Object.assign({}, def, { damage: Math.max(1, Math.round(def.damage * sc.damage)) });
       this.vy = def.vy || 0;
       this.age = 0;
       this.dead = false;
@@ -31,10 +35,10 @@
     }
   }
 
-  function spawn(owner, def) {
-    if (!def.spread) { list.push(new Projectile(owner, def)); return; }
+  function spawn(owner, def, scale) {
+    if (!def.spread) { list.push(new Projectile(owner, def, scale)); return; }
     def.spread.forEach(function (sp) {                    // 広がる弾:1回の技で、数発をまとめて出す
-      const p = new Projectile(owner, def);
+      const p = new Projectile(owner, def, scale);
       p.vy = sp.vy || 0;
       p.y += (sp.dy || 0) * (owner.char.scale || 1);
       list.push(p);
@@ -88,8 +92,8 @@
         const pt = C.hitPoint(p.rect(), f);
         if (!pt) return;
         p.dead = true;
-        const blocked = f.takeHit(p.def, p.dir) === 'block';
-        events.push({ attacker: p.owner, defender: f, move: p.def, point: pt, blocked: blocked });
+        const blocked = f.takeHit(p.hitDef, p.dir) === 'block';
+        events.push({ attacker: p.owner, defender: f, move: p.hitDef, point: pt, blocked: blocked });
       });
     });
 

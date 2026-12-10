@@ -88,7 +88,7 @@
       const d = fighters[1 - i];
       if (!a.attackActive || !d.vulnerable) return;
       const p = hitPoint(attackRect(a), d);
-      if (p) events.push({ attacker: a, defender: d, move: a.moveData, point: p });
+      if (p) events.push({ attacker: a, defender: d, move: a.hitData(), point: p });
     });
     events.forEach(function (e) {
       e.attacker.hitDone = true;
