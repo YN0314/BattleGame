@@ -37,6 +37,7 @@
     enter: function (params) {
       this.params = params || { mode: '2p' };
       if (this.params.stage) Game.Render.Renderer.setStage(this.params.stage);        // キャラ選択で決まったステージ
+      Game.Core.Music.warm(Game.Core.Music.stageSongName(Game.Render.Renderer.stageId()));   // このステージの対戦曲が音声ファイルなら、先に読み込んでおく
       this.wins = [0, 0];
       this.roundNo = 1;
       this.matchWinner = -1;

@@ -1,4 +1,4 @@
-// BGM。楽譜のデータ(js/config/music.config.js)を、Web Audio で演奏する(音声ファイルは使わない)。
+// BGM。楽譜のデータ(js/config/music.config.js)を、Web Audio で演奏する。assets/bgm/ の音声ファイルがある曲(Config.music.files)は、そのファイルを流す。
 //   Game.Core.Music.play('battle1')  : 曲を流す(同じ曲がもう流れていれば何もしない)。音が有効になる前に呼んでも、有効になったら流れる
 //   Game.Core.Music.stop(秒)         : 曲を止める(指定の秒数でフェードアウト)
 //   Game.Core.Music.jingle('win')    : 短い曲を1回だけ流す(流れていた曲は止める)
@@ -6,6 +6,7 @@
 //   Game.Core.Music.scene('title')   : 画面ごとの曲(Config.music.scenes)を流す
 //   Game.Core.Music.stage('tokyo')   : ステージの曲(Config.music.stageSongs)を流す
 //   Game.Core.Music.fanfare('win')   : 短い曲(Config.music.jingles)を1回だけ流す
+//   Game.Core.Music.warm('title')    : 音声ファイルの曲を、流す前に読み込んでおく(流し始めの遅れを防ぐ。なくても流れる)
 // 楽譜の書き方は js/config/music.config.js の先頭を参照。
 (function () {
   'use strict';
@@ -309,6 +310,7 @@
   const warned = {};
   function warnOnce(name, msg) { if (!warned[name]) { warned[name] = true; if (typeof console !== 'undefined') console.warn('music: ' + name + ' を流せません(曲なしで続けます): ' + msg); } }
   function usable(name) {
+    if (fileOf(name)) return true;
     if (Game.Config.music.songs && Game.Config.music.songs[name]) return true;
     warnOnce(name, '曲がありません(index.html で js/config/music.songs.js を読み込んでいますか)');
     return false;
@@ -317,6 +319,8 @@
   function start(name, o) {
     const ctx = Snd().context();
     if (!ctx) return;
+    const f = fileOf(name);
+    if (f) { startFile(name, o, f); return; }
     let song;
     try { song = compile(name); } catch (e) { want = null; warnOnce(name, e.message); return; }
     const dest = Snd().musicOut();
@@ -353,12 +357,86 @@
     const I = cur;
     if (!I) return;
     cur = null;
+    if (I.file) { stopFile(I, fade === undefined ? 0.4 : fade); return; }
     clearInterval(I.timer);
     const ctx = I.ctx, t = ctx.currentTime, f = fade === undefined ? 0.4 : fade;
     I.g.bus.gain.cancelScheduledValues(t);
     I.g.bus.gain.setValueAtTime(I.g.bus.gain.value, t);
     I.g.bus.gain.linearRampToValueAtTime(0.0001, t + f);
     setTimeout(function () { disconnect(I); }, f * 1000 + 300);
+  }
+
+  // ---- 音声ファイルの曲(assets/bgm/。Config.music.files)----
+  // 曲の名前に { src, gain } があれば、楽譜のかわりにそのファイルを <audio> で流す(index.html を直接開く file:// でも動くように、
+  // Web Audio の読み込みは使わない)。読み込めない・流せないときは、1度だけ知らせて、楽譜の曲に戻る。
+  // 音量 = フェード・音量下げ(duck)× ファイルごとの gain × BGM 全体の volume × 効果音の master(M キーの消音も効く)。約 40ms ごとに合わせる
+  const FILE_STEP = 40;
+  const bad = {}, warmed = {};
+  function fileOf(name) {
+    const F = Game.Config.music.files, f = F && F[name];
+    return f && f.src && !bad[name] && typeof Audio !== 'undefined' ? f : null;
+  }
+  function newAudio(f) {
+    const a = new Audio();
+    a.preload = 'auto';
+    a.src = encodeURI(f.src);                  // 日本語のファイル名もそのまま使えるように
+    return a;
+  }
+  function warm(name) {                         // 流す前に読み込んでおく(1回だけ。流すときに使う)
+    const f = fileOf(name);
+    if (f && !warmed[name]) warmed[name] = newAudio(f);
+  }
+  function fileVolume(I) {
+    const S = Snd(), SC = Game.Config.sound || {};
+    const master = S && S.isMuted && S.isMuted() ? 0 : (SC.master === undefined ? 1 : SC.master);
+    return Math.max(0, Math.min(1, I.lv * (I.f.gain === undefined ? 1 : I.f.gain) * Game.Config.music.volume * master));
+  }
+  function releaseFile(I) {
+    I.released = true;                          // 片付け中に出る error / play の取り消しを、失敗と数えないための目印
+    clearInterval(I.timer);
+    try { I.el.pause(); I.el.removeAttribute('src'); I.el.load(); } catch (e) { /* もう片付いている */ }
+  }
+  function fileTick(I) {
+    const now = performance.now(), dt = Math.min(0.25, (now - I.last) / 1000);
+    I.last = now;
+    if (I.lv < I.target) I.lv = Math.min(I.target, I.lv + I.rate * dt);
+    else if (I.lv > I.target) I.lv = Math.max(I.target, I.lv - I.rate * dt);
+    I.el.volume = fileVolume(I);
+    if (I.stopping && I.lv <= 0.0005) releaseFile(I);
+  }
+  function startFile(name, o, f) {
+    want = null;
+    const el = warmed[name] || newAudio(f);
+    delete warmed[name];
+    const fadeIn = Math.max(0.05, (o && o.fadeIn) || 0.25);
+    const I = cur = { name: name, file: true, f: f, el: el, done: false, once: !!(o && o.once), onEnd: o && o.onEnd,
+      lv: 0, target: duckV, rate: duckV / fadeIn, last: performance.now(), stopping: false };
+    const fail = function (why) {              // 読み込めない・流せない:楽譜の曲に戻す(止めたあとの後始末で出る知らせは数えない)
+      if (I.failed || I.released || I.stopping) return;
+      I.failed = true;
+      if (why !== 'NotAllowedError') bad[name] = true;       // 音を出す許可がまだ、のときだけは、次はまた試す
+      const k = 'file:' + name;
+      if (!warned[k]) { warned[k] = true; if (typeof console !== 'undefined') console.warn('music: ' + name + ' の音声ファイル(' + f.src + ')を流せません: ' + why + '。楽譜の曲に戻します'); }
+      releaseFile(I);
+      if (cur === I) { cur = null; start(name, o); }
+    };
+    el.loop = !I.once;
+    el.volume = 0;
+    el.addEventListener('error', function () { fail('読み込めません'); });
+    el.addEventListener('ended', function () {  // くり返さない曲(jingles)が終わった
+      if (cur !== I) return;
+      cur = null; I.done = true; releaseFile(I);
+      if (I.onEnd) I.onEnd();
+    });
+    try { el.currentTime = 0; } catch (e) { /* まだ読み込み前 */ }
+    const p = el.play();
+    if (p && p.catch) p.catch(function (e) { fail(e && e.name ? e.name : String(e)); });
+    I.timer = setInterval(function () { fileTick(I); }, FILE_STEP);
+    fileTick(I);
+  }
+  function stopFile(I, fade) {
+    I.stopping = true; I.target = 0; I.rate = I.lv / Math.max(0.02, fade);
+    if (I.lv <= 0.0005) releaseFile(I);
   }
 
   // 音が出せる状態か。まだなら動き出すのを待ち、動き出したら頼まれていた曲を流す
@@ -395,11 +473,13 @@
   function onUnlock() { if (want && !cur && ready()) start(want.name, want.o); }
   function duck(v, sec) {
     duckV = v;
+    if (cur && cur.file) { cur.target = v; cur.rate = Math.abs(v - cur.lv) / Math.max(0.02, sec === undefined ? 0.15 : sec); return; }
     if (cur) { const t = cur.ctx.currentTime; cur.g.bus.gain.cancelScheduledValues(t); cur.g.bus.gain.setValueAtTime(cur.g.bus.gain.value, t); cur.g.bus.gain.linearRampToValueAtTime(v, t + (sec === undefined ? 0.15 : sec)); }
   }
 
   Game.Core.Music = { play: play, stop: stop, jingle: jingle, duck: duck, onUnlock: onUnlock,
-    scene: scene, stage: stage, fanfare: fanfare, stageSongName: stageSongName,
+    scene: scene, stage: stage, fanfare: fanfare, stageSongName: stageSongName, warm: warm,
     // 試聴・書き出し用(tools/sound_test.html、書き出しの確認)
-    compile: compile, scheduleSong: scheduleSong, current: function () { return cur && cur.name; } };
+    compile: compile, scheduleSong: scheduleSong, current: function () { return cur && cur.name; },
+    source: function () { return cur ? (cur.file ? 'file' : 'score') : null; } };      // いま流れている曲が、音声ファイルか楽譜か(確認用)
 })();

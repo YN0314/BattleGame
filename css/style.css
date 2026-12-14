@@ -75,3 +75,25 @@ main {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* 全画面(js/core/fullscreen.js が <html class="fs"> にする):説明のパネルを隠し、画面を窓いっぱいに広げる */
+html.fs, html.fs body {
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+html.fs main {
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+html.fs .panel { display: none; }
+
+html.fs #screen {
+  border: 0;
+  cursor: none;
+}

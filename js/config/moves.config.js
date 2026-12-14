@@ -7,8 +7,9 @@
 //   title          : 超必殺技の発動演出に出す名前(日本語・英大文字・数字。大きい文字で出るので、短めに)
 //   chip           : ガードされても、ダメージの何割かを削る(削り)
 //   button         : 必殺技を出すボタン('punch'(省略時) / 'kick')
+//   buttons        : どのボタンでも出せる技のとき、ボタンの名前の並び(button より優先)。投げの超必殺は ['punch', 'kick']
 //   pose           : 使うポーズ名(省略すると技の枠の名前)
-//   needClose      : コマンド投げが出る最大の距離(これより遠いと出ない。range との間は空振りになる)
+//   needClose      : コマンド投げが出る最大の距離(これより遠いと出ない。range との間は空振りになる)。投げの超必殺(cost あり)は、距離に関係なく出る(つかめなければ空振り)ので使わない
 //   lift/liftStart : 投げで相手を持ち上げる高さ(px)と、持ち上げ始めるフレーム
 //   whiffFrames    : 投げを空振りしたときの動作の長さ(フレーム)
 //   poseAt         : 投げのポーズ切り替えフレーム(例 [0,6,18,30])
@@ -358,7 +359,7 @@ Game.Config.moves = {
   // 組織再編(超必殺・投げ):←↙↓↘→を2回+パンチ。つかんだら離さない
   restructure: {
     label: 'リストラ',
-    throw: true, command: 'superthrow', pose: 'throw',
+    throw: true, command: 'superthrow', buttons: ['punch', 'kick'], pose: 'throw',
     cost: 100, noMeter: true, title: 'リストラ',
     needClose: 70, range: 50, grabDist: 24,
     liftStart: 8, lift: 30, hitFrame: 24, frames: 64, whiffFrames: 34,
@@ -512,9 +513,9 @@ Game.Config.moves = {
   // 愛の鞭(超必殺・投げ):←↙↓↘→を2回+パンチ。抱きしめてから、叩きつける
   toughlove: {
     label: '愛のムチ',
-    throw: true, command: 'superthrow', pose: 'slam',
+    throw: true, command: 'superthrow', buttons: ['punch', 'kick'], pose: 'slam',
     cost: 100, noMeter: true, title: '愛のムチ',
-    needClose: 70, range: 50, grabDist: 24,
+    needClose: 70, range: 52, grabDist: 24,      // 松崎は scale 0.9 で、掴める距離(range×大きさ)が 67.5 だと発動距離 70 に届かず空振りしていたので、70.2 になるよう 52 に
     liftStart: 8, lift: 30, hitFrame: 22, frames: 62, whiffFrames: 34, poseAt: [0, 8, 22, 34],
     damage: 40, hitstun: 30, knockback: 1.6, hitstop: 16, knockdown: true,
     blockstun: 0, blockKnockback: 0, level: 'throw'
@@ -625,7 +626,7 @@ Game.Config.moves = {
   // 行進(超必殺・投げ):←↙↓↘→を2回+パンチ。休まず、おわらない
   deathmarch: {
     label: 'デスマーチ',
-    throw: true, command: 'superthrow', pose: 'slam',
+    throw: true, command: 'superthrow', buttons: ['punch', 'kick'], pose: 'slam',
     cost: 100, noMeter: true, title: 'デスマーチ',
     needClose: 70, range: 50, grabDist: 24,
     liftStart: 8, lift: 28, hitFrame: 22, frames: 62, whiffFrames: 34, poseAt: [0, 8, 22, 34],

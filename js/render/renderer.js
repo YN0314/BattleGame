@@ -32,10 +32,11 @@
   function fit() {
     const D = Game.Config.display;
     const cw = D.width * RES, ch = D.height * RES;
-    const maxW = document.documentElement.clientWidth - 40;
-    const maxH = window.innerHeight - 90;
+    const full = !!(Game.Core.Fullscreen && Game.Core.Fullscreen.active());       // 全画面:余白もパネルもなし。倍率の上限もなし
+    const maxW = document.documentElement.clientWidth - (full ? 0 : 40);
+    const maxH = window.innerHeight - (full ? 0 : 90);
     // ウィンドウに収まる最大の倍率(細かい描画なので、小数の倍率でもきれいに見える)
-    let scale = Math.min(D.maxScale, maxW / cw, maxH / ch);
+    let scale = Math.min(full ? Infinity : D.maxScale, maxW / cw, maxH / ch);
     // 整数倍にできるときは整数倍(にじみ・ゆがみが出ない)。それ以外はなめらかに縮小する
     const whole = Math.floor(scale);
     if (whole >= 1 && scale - whole < 0.15) scale = whole;
@@ -354,6 +355,6 @@
     else Game.Render.UI.draw(ctx, scene);
   }
 
-  Game.Render.Renderer = { init: init, draw: draw, setStage: setStage, backgroundOf: backgroundOf,
+  Game.Render.Renderer = { init: init, fit: fit, draw: draw, setStage: setStage, backgroundOf: backgroundOf,
     stageId: function () { return stageIds[stageIdx]; } };   // いま選ばれているステージ(BGM を決めるのに使う)
 })();

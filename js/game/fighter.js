@@ -297,11 +297,13 @@
         const name = this.char.specials[i];
         const sm = this.char.moves[name];
         const cmd = C[sm.command];
-        if (!input.pressed[sm.button || 'punch']) continue;
+        if (!(sm.buttons || [sm.button || 'punch']).some((b) => input.pressed[b])) continue;   // buttons: どれかのボタンで出せる技(投げの超必殺は、パンチでもキックでも)
         if (sm.cost && this.meter < sm.cost) continue;             // 超必殺技はゲージが足りないと出ない
         if (sm.projectile && shotOut && !sm.cost) continue;
         // コマンド投げは、相手が近く、地上にいるときだけ(遠いときは他の技に譲る)
-        if (sm.throw && (!opp.onGround || Math.abs(opp.x - this.x) > sm.needClose)) continue;
+        //   ただし投げの超必殺(cost あり)は、距離に関係なく、入力が合っていれば出る。つかめない距離・つかめない状態なら空振りになる
+        //   (←↓→←↓→ には ↓→(飛び道具)が含まれるので、遠いときに譲ると、飛び道具に化けてしまうため。2026-12-14)
+        if (sm.throw && !sm.cost && (!opp.onGround || Math.abs(opp.x - this.x) > sm.needClose)) continue;
         if (input.held.up && cmd.type !== 'charge') continue;      // ↑を押している間は、ため技以外は出ない(ジャンプ優先)
         if (H.match(this.index, this.facing, cmd)) return name;
       }

@@ -1251,6 +1251,7 @@
       return loadSheets().then(function () {
         activeLooks(true).forEach(function (lk) {
           Object.keys(L).forEach(function (name) {
+            if (!sheetFrame(lk, name, 0)) return;            // 画像にないポーズは、代わりの自動生成の絵になる(1コマ約13ms)。起動時には描かず、prepare が使う前に描く
             for (let f = 0; f < L[name]; f++) {
               for (let p = 0; p < Game.Data.Looks[lk].palettes.length; p++) self.get(name, f, p, lk);
             }
@@ -1287,17 +1288,23 @@
       if (opts && opts.budget) budget = Math.max(budget, opts.budget);
       pairs.forEach(function (pr) {
         const lk = pr[0], p = pr[1], key = lk + ':' + p, Lk = Game.Data.Looks[lk];
-        if (!Lk || Lk.style === 'sheet' || prepared[key]) return;           // 画像の見た目は preload で済んでいる
+        if (!Lk || prepared[key]) return;
         prepared[key] = true;
-        baseLeft[key] = 0; tweenLeft[key] = 0;
-        names.forEach(function (name) {
-          for (let f = 0; f < L[name]; f++) { qMain.push([name, f, p, lk, key]); baseLeft[key]++; }
+        baseLeft[key] = 0;
+        // 画像の見た目:画像にあるコマは preload で済んでいる。画像にないポーズだけ、代わりの自動生成の見た目(fallback)で描く
+        //   (整数のコマは key = 画像の見た目で数え、中間コマは get が見る fallback 側の名前で数える)
+        const sheet = Lk.style === 'sheet';
+        const target = sheet ? (Lk.fallback || 'hero') : lk, tkey = target + ':' + p;
+        if (sheet) tweenLeft[tkey] = tweenLeft[tkey] || 0; else tweenLeft[key] = 0;
+        const todo = sheet ? names.filter(function (name) { return !sheetFrame(lk, name, 0); }) : names;
+        todo.forEach(function (name) {
+          for (let f = 0; f < L[name]; f++) { qMain.push([name, f, p, target, key]); baseLeft[key]++; }
         });
-        names.forEach(function (name) {
+        todo.forEach(function (name) {
           for (let f = 0; f < L[name]; f++) {
             for (let s = 1; s < Q; s++) {
               if (L[name] === 1) break;
-              qTween.push([name, f + s / Q, p, lk, key]); tweenLeft[key]++;
+              qTween.push([name, f + s / Q, p, target, tkey]); tweenLeft[tkey]++;
             }
           }
         });
@@ -1308,7 +1315,8 @@
     isReady: function (pairs) {
       return pairs.every(function (pr) {
         const Lk = Game.Data.Looks[pr[0]], key = pr[0] + ':' + pr[1];
-        if (!Lk || Lk.style === 'sheet') return true;
+        if (!Lk) return true;
+        if (Lk.style === 'sheet') return !prepared[key] || baseLeft[key] === 0;    // 画像の見た目は、prepare していなければ待たない(画像にないポーズは、使われたときに描く)
         return !!prepared[key] && baseLeft[key] === 0;
       });
     },

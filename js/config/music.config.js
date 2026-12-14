@@ -1,4 +1,4 @@
-// BGM の設定。楽譜をデータで持ち、js/core/music.js が Web Audio で演奏する(音声ファイルは使わない)。
+// BGM の設定。楽譜をデータで持ち、js/core/music.js が Web Audio で演奏する。assets/bgm/ に置いた音声ファイルがある曲は、そちらを流す(files を参照)。
 //   enabled : false にすると BGM なし
 //   volume  : BGM 全体の音量(0〜1)。効果音の master(sound.config.js)とは別に持つ。M キーで効果音といっしょに消音できる
 //   mix     : パートごとの音量
@@ -137,6 +137,22 @@
       tokyo: 'battleTokyo', karaoke: 'battleKaraoke', scramble: 'battleScramble', smoking: 'battleSmoking', seibu: 'battleSeibu'
     },
     jingles: { versus: 'versus', win: 'win', lose: 'lose', draw: 'draw' },   // 1回だけ流す短い曲
+
+    // 音声ファイルの曲(assets/bgm/)。曲の名前(上の scenes / stageSongs / jingles の値)→ { src: ファイルの場所(index.html から), gain: 音の大きさの倍率 }。
+    //   ここに書いた曲は、楽譜のかわりにそのファイルを流す(くり返す。jingles の曲は1回だけ)。書いていない曲と、ファイルが読み込めない曲は、これまでどおり楽譜の曲を流す。
+    //   gain: 曲ごとの音量差をそろえる倍率。ファイルの音量(ffmpeg の ebur128 の I)を測って、楽譜の曲(battle1 を同じ方法で測った -13.5 LUFS)に合わせた(= 10^((-13.5 - I) / 20))。差し替えたら測り直す。
+    //   ポーズ・KO の音量下げ・M キーの消音・BGM 全体の音量(volume)・効果音の master は、楽譜の曲と同じに効く。
+    files: {
+      title:          { src: 'assets/bgm/Who_Is_the_Champion.mp3', gain: 0.64 },   // 出典・作者は assets/bgm/CREDITS.md
+      select:         { src: 'assets/bgm/GEARS.mp3',               gain: 0.69 },
+      battle1:        { src: 'assets/bgm/強い者との戦い.mp3',      gain: 0.51 },
+      battleTokyo:    { src: 'assets/bgm/Metal_Talons.mp3',        gain: 0.54 },
+      battleKaraoke:  { src: 'assets/bgm/BARRAGE_OF_FISTS.mp3',    gain: 0.69 },
+      battleScramble: { src: 'assets/bgm/Fighting_spirits.mp3',    gain: 0.75 },
+      battleSmoking:  { src: 'assets/bgm/タイマン_Duel.mp3',       gain: 0.63 },
+      battleSeibu:    { src: 'assets/bgm/FIGHTING_STANCE.mp3',     gain: 0.74 }
+      // versus / win / lose / draw(短い曲)は、ファイルがないので楽譜の曲のまま
+    },
 
     songs: {
       battle1: {

@@ -30,6 +30,7 @@
       <tr><td>判定・コンボ</td><td colspan="2">喰らい判定は頭・胴・腕・脚に分かれ、しゃがむと高い技をかわせます。通常技が当たった(ガードされた)あとは、必殺技・超必殺技の入力で硬直をキャンセルして出せます。続けて当たるほどダメージが減り、2発以上でコンボ表示。攻撃を受け続けると気絶し、パンチ・キックの連打で早く回復できます</td></tr>
       <tr><td>ガード</td><td colspan="2">相手と反対の方向(後ろ)を押しながら攻撃を受けるとガード。立ちガードは中段・上段(ジャンプ攻撃)、しゃがみガード(↓+後ろ)は中段・下段(しゃがみキック)を防げます。しゃがみキックは当たるとダウンします</td></tr>
       <tr><td>その他</td><td colspan="2">タイトルで Enter(コントローラーはStart・パンチ)で進む。2本先取・制限時間60秒。試合終了後はメニューで「もう一度」「タイトルへ」(↑↓で選んで Enter) / H キーで当たり判定の箱を表示 / M キーで効果音の消音・解除</td></tr>
+      <tr><td>全画面</td><td colspan="2">Z キー(または画面をダブルクリック)で全画面。もう一度押すと元に戻る(Esc でも戻る)。説明のパネルが隠れて、画面が窓いっぱいに広がる。F11(ブラウザ自身の全画面)でも同じ表示になる。キーは display.config.js の fullscreen で変えられる</td></tr>
       <tr><td>コントローラー</td><td colspan="2">接続順に1P・2Pへ割り当て。十字キーまたは左スティック。接続後にボタンを1回押してください</td></tr>
     </table>
     <pre id="debug">起動中...</pre>
@@ -71,6 +72,7 @@
 <script src="js/core/input.js"></script>
 <script src="js/core/loop.js"></script>
 <script src="js/core/debug.js"></script>
+<script src="js/core/fullscreen.js"></script>
 <script src="js/core/sound.js"></script>
 <script src="js/core/music.js"></script>
 <script src="js/core/sceneManager.js"></script>
