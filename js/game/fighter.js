@@ -92,7 +92,14 @@
       const m = this.moveData;
       if (!m || this.hitDone || !m.hitbox) return false;
       if (this.state !== 'attack' && this.state !== 'jumpattack' && this.state !== 'special') return false;
-      return this.attackFrame >= m.startup && this.attackFrame < m.startup + m.active;
+      const from = this.hitFrom(m);
+      return this.attackFrame >= from && this.attackFrame < from + m.active;
+    }
+
+    // 攻撃判定が出始めるフレーム。hitFrom を書いた技は、startup(跳び上がる・弾を出すなど、動き出すフレーム)より遅く判定が出る
+    //   (急降下蹴りは、跳んでから落ち始めるまで当たらない、など)
+    hitFrom(m) {
+      return m.hitFrom !== undefined ? m.hitFrom : m.startup;
     }
 
     setState(s) {
@@ -483,8 +490,10 @@
 
     // 攻撃が当たったときの技データ。必殺技は、弱・強に合わせてダメージを変えた写しを返す(通常技などは、そのままの技データ)
     hitData() {
-      const m = this.moveData;
+      let m = this.moveData;
       if (this.state !== 'special' || m.damage === undefined) return m;
+      // 連続ヒットの技:最後の 1 発(multi の最後のフレーム以降)は、final の項目(ダメージ・ダウンなど)に置き換える
+      if (m.multi && m.final && this.attackFrame >= m.multi[m.multi.length - 1]) m = Object.assign({}, m, m.final);
       const s = this.specialScale(m);
       if (s.damage === 1) return m;
       return Object.assign({}, m, { damage: Math.max(1, Math.round(m.damage * s.damage)) });
@@ -494,6 +503,7 @@
     updateSpecial() {
       const m = this.moveData;
       this.attackFrame++;
+      if (m.multi && m.multi.indexOf(this.attackFrame) >= 0) this.hitDone = false;     // 連続ヒットする技:この フレームで、もう一度当たるようにする
       if (this.attackFrame === m.startup) {
         if (m.projectile) Game.Logic.Projectile.spawn(this, m.projectile, { speed: this.projectileSpeedScale(m), damage: this.specialScale(m).damage });
         if (m.gain) this.applyGain(m.gain);
@@ -508,8 +518,11 @@
         return;
       }
       this.vx = 0;
-      if (m.advance && this.attackFrame > m.startup && this.attackFrame <= m.startup + m.active) this.moveX(this.facing * m.advance);   // 技の間、前へ進む
-      if (this.attackFrame >= m.startup + m.active + this.specialRecovery(m)) {
+      // 技の間、前へ進む。advanceFrom(省略時は startup)から advanceFrames(省略時は active)のあいだ
+      const a0 = m.advanceFrom !== undefined ? m.advanceFrom : m.startup;
+      const aN = m.advanceFrames !== undefined ? m.advanceFrames : m.active;
+      if (m.advance && this.attackFrame > a0 && this.attackFrame <= a0 + aN) this.moveX(this.facing * m.advance);
+      if (this.attackFrame >= this.hitFrom(m) + m.active + this.specialRecovery(m)) {
         this.move = null;
         this.setState('idle');
       }
@@ -528,7 +541,8 @@
     stepAir() {
       const P = this.P;
       const floorY = Game.Config.display.floorY;
-      this.vy += P.gravity;
+      const gm = this.state === 'special' && this.moveData ? this.moveData.gravityScale : undefined;   // 技ごとの重力の倍率(急降下は大きく、ふわっと跳ぶ技は小さく)
+      this.vy += P.gravity * (gm === undefined ? 1 : gm);
       this.y += this.vy;
       this.moveX(this.vx);
       if (this.y >= floorY) {                 // 着地
@@ -654,7 +668,7 @@
       if (dead || !this.onGround || move.knockdown) {
         // 空中で受けた・倒された・ダウンを奪う技を受けた場合は、吹き飛んで倒れる
         this.onGround = false;
-        this.vy = dead ? P.koPop : P.airHitPop;
+        this.vy = dead ? P.koPop : (move.pop !== undefined ? move.pop : P.airHitPop);   // pop: 技ごとの打ち上げの強さ(アップセルは高く打ち上げる)
         this.vx = dir * move.knockback * (dead ? 1.6 : 1.2);
       } else {
         this.stunFrames = move.hitstun;
@@ -676,6 +690,16 @@
       this.moveX(0);
     }
 
+    // 描画側が使う「体の回転・その場での向きの回し」。技の anim で決める(なければ null)
+    //   anim.rot   = [開始の角度, 終わりの角度, 開始フレーム, 終了フレーム]  角度は度。正=前のめり(時計回り)、負=のけぞる(バク宙など)
+    //   anim.spinY = [回る回数, 開始フレーム, 終了フレーム]  縦の軸で回る(旋風脚)。横幅が縮んで反転する
+    //   anim.pivot = 回る中心の足元からの高さ(省略時 26)
+    motionAnim() {
+      if (this.state !== 'special' && this.state !== 'attack') return null;
+      const m = this.moveData;
+      return m && m.anim ? Fighter.animAt(m, this.attackFrame) : null;
+    }
+
     // 描画側が使う「どのポーズの何コマ目か」
     pose() {
       const A = Game.Config.display.anim;
@@ -690,17 +714,27 @@
         case 'special': {
           const m = this.moveData;
           const t = this.attackFrame;
+          const from = this.hitFrom(m);
           // 溜め(発生前→攻撃)はゆっくり入って速く伸び、硬直は前半で素早く戻る。コマの間は中間コマで補う
-          const x = t < m.startup ? t / Math.max(1, m.startup) : 1;
+          const x = t < from ? t / Math.max(1, from) : 1;
           let pos = x * x;
-          if (t >= m.startup + m.active) {
-            const r = (t - m.startup - m.active) / Math.max(1, (this.state === 'special' ? this.specialRecovery(m) : m.recovery) || 1);
+          if (t >= from + m.active) {
+            const r = (t - from - m.active) / Math.max(1, (this.state === 'special' ? this.specialRecovery(m) : m.recovery) || 1);
             const e = Math.min(1, r * 1.5);
             pos = 1 + e * e * (3 - 2 * e);
-          } else if (t >= m.startup) {
+          } else if (t >= from) {
             pos = 1;
           }
-          return { name: m.pose || this.move, frame: pos };
+          let name = m.pose || this.move;
+          if (m.poseSeq) {                         // poseSeq: [[フレーム, ポーズ名], ...]。そのフレーム以降、そのポーズに切り替える(連続蹴りで、蹴りを変えるなど)
+            let seg = 0;
+            m.poseSeq.forEach(function (e, i) { if (t >= e[0]) seg = i; });
+            const e = m.poseSeq[seg];
+            name = e[1];
+            if (e[2] !== undefined) pos = e[2];                                                      // 3つ目に書いたコマに固定する(転がっている間は丸まったコマのまま)
+            else if (seg > 0 && t < from + m.active) pos = Math.min(1, (t - e[0] + 1) / 3);          // 切り替わったら、3フレームで足を伸ばす
+          }
+          return { name: name, frame: pos };
         }
         case 'throwing': {
           const m = this.moveData;
@@ -721,6 +755,23 @@
       }
     }
   }
+
+  // 技の anim(体の回転・向きの回し)の、フレーム t での値。画面の描画と、技の一覧の実演の両方で使う
+  //   anim.rot   = [開始の角度, 終わりの角度, 開始フレーム, 終了フレーム]  角度は度。正=前のめり(時計回り)、負=のけぞる(バク宙など)
+  //   anim.spinY = [回る回数, 開始フレーム, 終了フレーム]  縦の軸で回る(旋風脚)。横幅が縮んで反転する
+  //   anim.pivot = 回る中心の足元からの高さ(省略時 26)
+  Fighter.animAt = function (m, t) {
+    const a = m.anim;
+    if (!a) return null;
+    const ramp = function (from, to, t0, t1) { return from + (to - from) * Math.min(1, Math.max(0, (t - t0) / Math.max(1, t1 - t0))); };
+    const out = { rot: 0, sx: 1, pivot: a.pivot === undefined ? 26 : a.pivot };
+    if (a.rot) out.rot = ramp(a.rot[0], a.rot[1], a.rot[2], a.rot[3]) * Math.PI / 180;
+    if (a.spinY) {
+      const c = Math.cos(ramp(0, a.spinY[0] * 360, a.spinY[1], a.spinY[2]) * Math.PI / 180);
+      out.sx = c >= 0 ? Math.max(0.14, c) : Math.min(-0.14, c);
+    }
+    return out;
+  };
 
   Game.Logic.Fighter = Fighter;
 })();

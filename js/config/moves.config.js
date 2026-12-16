@@ -380,16 +380,6 @@ Game.Config.moves = {
       blockstun: 11, blockKnockback: 1.8, level: 'mid'
     }
   },
-  // 定時スライド:↓↘→+キック。足元へ滑り込む下段(定時で帰るための全力)
-  slide: {
-    label: '定時スライド',
-    cancel: 'super',
-    special: true, command: 'fireball', button: 'kick', pose: 'tackle',
-    startup: 10, active: 14, recovery: 22, advance: 3.6,
-    damage: 13, hitstun: 22, knockback: 3.2, hitstop: 8,
-    blockstun: 15, blockKnockback: 2.8, knockdown: true,
-    hitbox: { x: 4, y: -14, w: 30, h: 14 }, level: 'low'
-  },
   // ダジャレ:↓ため→+パンチ。笑い声(HA / HO)の吹き出しが、ゆっくり大きく飛ぶ
   punbomb: {
     label: 'ダジャレ爆弾',
@@ -440,16 +430,6 @@ Game.Config.moves = {
       blockstun: 8, blockKnockback: 1.0, level: 'mid'
     }
   },
-  // キッチンカーの突進:↓↘→+キック。重く、大きく進む
-  delivery: {
-    label: 'デリバリー',
-    cancel: 'super',
-    special: true, command: 'fireball', button: 'kick', pose: 'tackle',
-    startup: 12, active: 14, recovery: 26, advance: 3.8,
-    damage: 16, hitstun: 24, knockback: 3.6, hitstop: 9,
-    blockstun: 17, blockKnockback: 3.0, knockdown: true,
-    hitbox: { x: 2, y: -40, w: 28, h: 36 }, level: 'mid'
-  },
   // 一服:↓↙←+パンチ。体力とゲージが少し増える。出している間は無防備(KOSHIKA・SASAKI)
   smokebreak: {
     label: '一服',
@@ -482,26 +462,6 @@ Game.Config.moves = {
       damage: 9, hitstun: 18, knockback: 2.8, hitstop: 6,
       blockstun: 13, blockKnockback: 2.2, level: 'mid'
     }
-  },
-  // 厳しい指導:↓↘→+キック。踏み込んで、まっすぐ打つ(厳しい面)
-  strict: {
-    label: 'スパルタ',
-    cancel: 'super',
-    special: true, command: 'fireball', button: 'kick', pose: 'straight',
-    startup: 11, active: 6, recovery: 22, advance: 3.0,
-    damage: 15, hitstun: 22, knockback: 3.4, hitstop: 8,
-    blockstun: 15, blockKnockback: 2.8, knockdown: true,
-    hitbox: { x: 8, y: -43, w: 30, h: 11 }, level: 'mid'
-  },
-  // 踏み込み蹴り:↓↘→+キック。前へ踏み出して、遠くまで届く蹴り(2026-12-07。踏み込み技を持たないキャラの共通技。名前はキャラごとに付ける)
-  lunge: {
-    label: '踏み込み蹴り',
-    cancel: 'super',
-    special: true, command: 'fireball', button: 'kick', pose: 'standHKick',
-    startup: 11, active: 6, recovery: 22, advance: 3.2,
-    damage: 13, hitstun: 22, knockback: 3.2, hitstop: 8,
-    blockstun: 15, blockKnockback: 2.8, knockdown: true,
-    hitbox: { x: 10, y: -42, w: 36, h: 12 }, level: 'mid'
   },
   // やさしさ:↓ため↑+パンチ。両手を広げて、体力とゲージが増える(優しい面)。出している間は無防備
   cuddle: {
@@ -606,16 +566,6 @@ Game.Config.moves = {
       blockstun: 14, blockKnockback: 2.4, level: 'mid'
     }
   },
-  // 頑張りの突進:↓↘→+キック。体ごと、まっすぐ
-  tryhard: {
-    label: 'ド根性',
-    cancel: 'super',
-    special: true, command: 'fireball', button: 'kick', pose: 'tackle',
-    startup: 12, active: 12, recovery: 24, advance: 3.4,
-    damage: 16, hitstun: 24, knockback: 3.4, hitstop: 9,
-    blockstun: 17, blockKnockback: 2.8, knockdown: true,
-    hitbox: { x: 2, y: -40, w: 26, h: 36 }, level: 'mid'
-  },
   // 引っ込み:↓↙←+キック。後ろへ跳んで、身をかわす(出始めは無敵。攻撃はしない)
   hide: {
     label: '雲隠れ',
@@ -672,15 +622,252 @@ Game.Config.moves = {
     }
   },
 
-  // ---- NAKAGAWA(真面目・技術好き):command ----
-  // コミット:↓↘→+キック。踏み込んで、まっすぐ打つ(変更を確定させる)
+  // ======================================================================
+  // キックの必殺技(2026-12-15)。キックで出す必殺技は、通常の強キックと同じ動き・パンチのような動きをやめ、
+  // 1 つ 1 つ、軌道・ポーズ・演出(fx。movefx.config.js)が違うようにした。キャラごとの割り当ては characters.config.js。
+  //   追加の項目(この節の技で使う):
+  //     hitFrom        : 攻撃判定が出始めるフレーム(省略時は startup)。跳んでから落ち始めるまで当てない急降下蹴りなど
+  //     gravityScale   : 空中にいる間の重力の倍率(急降下は大きく)
+  //     advanceFrom/advanceFrames : 前へ進み始めるフレームと、進む長さ(省略時は startup と active)
+  //     multi          : 連続ヒット。このフレームになるたびに、もう一度当たるようになる(例 [13, 17] なら、発生・13・17 の 3 発)
+  //     final          : 連続ヒットの最後の 1 発(multi の最後のフレーム以降)だけ、この項目で置き換える(ダメージ・ダウンなど)
+  //     poseSeq        : [[フレーム, ポーズ名, 固定するコマ], ...] そのフレームからポーズを切り替える。連続蹴りで蹴りを変える・転がる間は丸まったまま、など
+  //     anim           : 体の回転 { rot: [開始角, 終わり角, 開始F, 終了F], spinY: [回数, 開始F, 終了F], pivot: 回る中心の高さ }(Fighter.animAt)
+  //     pop            : 当てた相手を打ち上げる強さ(上向きが負。省略時は physics の airHitPop)
+  //     ai             : CPU の使いどころ('rush' = 踏み込みの技 / 'anti' = 対空)。省略すると形から決める
+  //     fx             : 技の名前に合わせた演出の名前(movefx.config.js)
+  // ======================================================================
+
+  // ---- ↓↘→+キック ----
+  // 中川「コミット」:素早い 3 連続蹴り(弱・弱・高い蹴り)。差分の + と - が飛び散る。最後の 1 発でダウン
   commit: {
     label: 'コミット',
     cancel: 'super',
-    special: true, command: 'fireball', button: 'kick', pose: 'straight',
-    startup: 10, active: 6, recovery: 20, advance: 3.2,
-    damage: 15, hitstun: 22, knockback: 3.4, hitstop: 8,
+    special: true, command: 'fireball', button: 'kick', fx: 'commit',
+    pose: 'standKick', poseSeq: [[0, 'standKick'], [11, 'standKick'], [15, 'spinKick']],
+    startup: 8, active: 14, recovery: 20,
+    advance: 1.6, advanceFrom: 6, advanceFrames: 14,
+    multi: [13, 17],
+    damage: 5, hitstun: 13, knockback: 0.9, hitstop: 4,
+    blockstun: 12, blockKnockback: 1.2,
+    final: { damage: 7, hitstun: 22, knockback: 3.4, hitstop: 9, knockdown: true, blockstun: 16, blockKnockback: 2.6 },
+    hitbox: { x: 6, y: -35, w: 30, h: 12 }, level: 'mid'
+  },
+  // 今井「トップダウン」:跳び上がって、上から斜め下へ急降下する蹴り。落ち始めてから当たる。外すと着地で大きな隙
+  topdown: {
+    label: 'トップダウン',
+    cancel: 'super', ai: 'rush',
+    special: true, command: 'fireball', button: 'kick', fx: 'topdown',
+    pose: 'jumpKick',
+    startup: 6, hitFrom: 16, active: 30, recovery: 0,
+    launch: { vy: -6.4, vx: 2.4 }, gravityScale: 1.55, landRecovery: 20,
+    anim: { rot: [0, 36, 10, 22] },
+    damage: 14, hitstun: 22, knockback: 3.0, hitstop: 9,
+    blockstun: 16, blockKnockback: 2.6, knockdown: true,
+    hitbox: { x: 2, y: -30, w: 30, h: 26 }, level: 'high'
+  },
+  // 吉良「ゴーロング」:大きな弧を描いて遠くまで飛ぶ飛び蹴り。ローソク足(チャート)が尾を引く
+  golong: {
+    label: 'ゴーロング',
+    cancel: 'super', ai: 'rush',
+    special: true, command: 'fireball', button: 'kick', fx: 'golong',
+    pose: 'jumpHKick',
+    startup: 7, active: 30, recovery: 0,
+    launch: { vy: -5.4, vx: 2.7 }, landRecovery: 18,
+    damage: 13, hitstun: 20, knockback: 3.2, hitstop: 8,
+    blockstun: 15, blockKnockback: 2.6, knockdown: true,
+    hitbox: { x: 2, y: -28, w: 34, h: 14 }, level: 'high'
+  },
+  // 小鹿「デリバリー」:地面を滑るように加速して前へ出る蹴り。タイヤの煙と速度線
+  delivery: {
+    label: 'デリバリー',
+    cancel: 'super',
+    special: true, command: 'fireball', button: 'kick', fx: 'delivery',
+    pose: 'standKick',
+    startup: 10, active: 12, recovery: 22,
+    advance: 4.4, advanceFrom: 4, advanceFrames: 15,
+    damage: 14, hitstun: 22, knockback: 3.4, hitstop: 8,
+    blockstun: 16, blockKnockback: 2.8, knockdown: true,
+    hitbox: { x: 6, y: -35, w: 32, h: 12 }, level: 'mid'
+  },
+  // 松崎「スパルタ」:回し蹴りで、盾の形の衝撃波を押し出す(飛び道具)
+  strict: {
+    label: 'スパルタ',
+    cancel: 'super',
+    special: true, command: 'fireball', button: 'kick', fx: 'sparta',
+    pose: 'spinKick',
+    startup: 14, active: 0, recovery: 26,
+    anim: { spinY: [1, 2, 13] },
+    projectile: {
+      look: 'shield', speed: 3.6, offsetX: 26, offsetY: -30, w: 14, h: 26, fx: 'sparta',
+      damage: 13, hitstun: 22, knockback: 3.4, hitstop: 9, knockdown: true,
+      blockstun: 16, blockKnockback: 2.8, level: 'mid'
+    }
+  },
+  // 中野「デプロイ」:ロケットのように低く水平に飛ぶ飛び蹴り。炎と排気、残像
+  deploy: {
+    label: 'デプロイ',
+    cancel: 'super', ai: 'rush',
+    special: true, command: 'fireball', button: 'kick', fx: 'deploy',
+    pose: 'jumpHKick',
+    startup: 8, active: 20, recovery: 0,
+    launch: { vy: -3.2, vx: 4.2 }, landRecovery: 20,
+    damage: 13, hitstun: 20, knockback: 3.4, hitstop: 8,
     blockstun: 15, blockKnockback: 2.8, knockdown: true,
-    hitbox: { x: 8, y: -43, w: 28, h: 11 }, level: 'mid'
+    hitbox: { x: 2, y: -27, w: 36, h: 14 }, level: 'high'
+  },
+  // 佐々木「ド根性」:前転(ローリング)で勢いをつけて、低い蹴りで足を払う。汗と炎
+  tryhard: {
+    label: 'ド根性',
+    cancel: 'super',
+    special: true, command: 'fireball', button: 'kick', fx: 'tryhard',
+    pose: 'crouchHKick', poseSeq: [[0, 'crouchHKick', 0], [12, 'crouchHKick']],
+    startup: 12, active: 8, recovery: 24,
+    advance: 3.2, advanceFrom: 0, advanceFrames: 18,
+    anim: { rot: [0, 720, 0, 12], pivot: 14 },
+    damage: 15, hitstun: 24, knockback: 3.4, hitstop: 9,
+    blockstun: 17, blockKnockback: 2.8, knockdown: true,
+    hitbox: { x: 4, y: -13, w: 34, h: 12 }, level: 'low'
+  },
+  // 高橋「定時スライド」:17:30 ちょうどに、地面を滑り込む足払い。時計と砂ぼこり
+  slide: {
+    label: '定時スライド',
+    cancel: 'super',
+    special: true, command: 'fireball', button: 'kick', fx: 'slide',
+    pose: 'tackle',
+    startup: 10, active: 12, recovery: 22,
+    advance: 4.2, advanceFrom: 6, advanceFrames: 16,
+    damage: 13, hitstun: 22, knockback: 3.2, hitstop: 8,
+    blockstun: 15, blockKnockback: 2.8, knockdown: true,
+    hitbox: { x: 2, y: -14, w: 36, h: 14 }, level: 'low'
+  },
+  // 石井「アイゼン」:アイゼンで地面を踏みしめ、氷柱を前へ走らせる(飛び道具。下段)
+  eisen: {
+    label: 'アイゼン',
+    cancel: 'super',
+    special: true, command: 'fireball', button: 'kick', fx: 'eisen',
+    pose: 'flyKick',
+    startup: 10, active: 0, recovery: 26,
+    projectile: {
+      look: 'icespike', speed: 3.0, offsetX: 20, offsetY: -7, w: 18, h: 14, life: 56, fx: 'eisen',
+      damage: 12, hitstun: 22, knockback: 3.0, hitstop: 8, knockdown: true,
+      blockstun: 16, blockKnockback: 2.6, level: 'low'
+    }
+  },
+
+  // ---- →↓↘+キック(昇りの蹴り。対空にも使える) ----
+  // 中川「ヒールキック」:後ろへ跳びながら、かかとで蹴り上げる(下がりながら出せる)
+  heelkick: {
+    label: 'ヒールキック',
+    cancel: 'super',
+    special: true, command: 'uppercut', button: 'kick', fx: 'heelkick',
+    pose: 'flashkick',
+    startup: 4, active: 14, recovery: 0,
+    invuln: 4, launch: { vy: -6.6, vx: -2.0 }, landRecovery: 18,
+    damage: 13, hitstun: 21, knockback: 2.6, hitstop: 7,
+    blockstun: 16, blockKnockback: 2.2, knockdown: true,
+    hitbox: { x: 0, y: -58, w: 30, h: 44 }, level: 'mid'
+  },
+  // 今井「解雇」:バク宙しながら蹴り上げる。解雇通知(ピンクの紙)が舞う
+  kaiko: {
+    label: '解雇',
+    cancel: 'super',
+    special: true, command: 'uppercut', button: 'kick', fx: 'kaiko',
+    pose: 'flashkick',
+    startup: 4, active: 14, recovery: 0,
+    invuln: 6, launch: { vy: -7.6, vx: 1.0 }, landRecovery: 20,
+    anim: { rot: [0, -360, 5, 36] },
+    damage: 14, hitstun: 21, knockback: 2.6, hitstop: 8,
+    blockstun: 17, blockKnockback: 2.4, knockdown: true,
+    hitbox: { x: -2, y: -64, w: 28, h: 50 }, level: 'mid'
+  },
+  // 吉良「損切り」:前宙返りで、上から斬り下ろすように蹴る。赤いチャートが急落する
+  stoploss: {
+    label: '損切り',
+    cancel: 'super',
+    special: true, command: 'uppercut', button: 'kick', fx: 'stoploss',
+    pose: 'flashkick',
+    startup: 4, active: 14, recovery: 0,
+    invuln: 5, launch: { vy: -7.0, vx: 1.6 }, landRecovery: 20,
+    anim: { rot: [0, 360, 5, 34] },
+    damage: 13, hitstun: 21, knockback: 2.6, hitstop: 8,
+    blockstun: 16, blockKnockback: 2.4, knockdown: true,
+    hitbox: { x: 2, y: -60, w: 30, h: 50 }, level: 'mid'
+  },
+  // 小鹿「フランベ」:ほぼ真上へ、高く長く蹴り上げる。炎の弧
+  flambe: {
+    label: 'フランベ',
+    cancel: 'super',
+    special: true, command: 'uppercut', button: 'kick', fx: 'flambe',
+    pose: 'flashkick',
+    startup: 4, active: 16, recovery: 0,
+    invuln: 6, launch: { vy: -8.2, vx: 0.5 }, landRecovery: 20,
+    damage: 13, hitstun: 21, knockback: 2.4, hitstop: 8,
+    blockstun: 16, blockKnockback: 2.2, knockdown: true,
+    hitbox: { x: 2, y: -74, w: 24, h: 60 }, level: 'mid'
+  },
+  // 松崎「ピルエット」:竜巻のように回りながら蹴り上がる(向きが回る)。光のリボンが舞う
+  pirouette: {
+    label: 'ピルエット',
+    cancel: 'super',
+    special: true, command: 'uppercut', button: 'kick', fx: 'pirouette',
+    pose: 'flashkick',
+    startup: 4, active: 16, recovery: 0,
+    invuln: 6, launch: { vy: -7.2, vx: 1.4 }, landRecovery: 20,
+    anim: { spinY: [3, 4, 34] },
+    damage: 12, hitstun: 21, knockback: 2.6, hitstop: 7,
+    blockstun: 16, blockKnockback: 2.2, knockdown: true,
+    hitbox: { x: -6, y: -60, w: 44, h: 46 }, level: 'mid'
+  },
+  // 中野「パパキック」:父さんの 2 連続蹴り上げ。蹴るたびに PA。2 発目でダウン
+  papakick: {
+    label: 'パパキック',
+    cancel: 'super',
+    special: true, command: 'uppercut', button: 'kick', fx: 'papakick',
+    pose: 'flashkick', poseSeq: [[0, 'flashkick'], [7, 'flashkick']],
+    startup: 4, active: 12, recovery: 0,
+    invuln: 4, launch: { vy: -6.2, vx: 1.0 }, landRecovery: 20,
+    multi: [9],
+    damage: 6, hitstun: 16, knockback: 0.8, hitstop: 5,
+    blockstun: 13, blockKnockback: 1.4,
+    final: { damage: 8, hitstun: 22, knockback: 2.8, hitstop: 8, knockdown: true, blockstun: 16, blockKnockback: 2.4 },
+    hitbox: { x: -2, y: -62, w: 28, h: 48 }, level: 'mid'
+  },
+  // 佐々木「ラストスパート」:最後の力で、斜め上へ一気に蹴り上がる。残像と速度線
+  lastspurt: {
+    label: 'ラストスパート',
+    cancel: 'super',
+    special: true, command: 'uppercut', button: 'kick', fx: 'lastspurt',
+    pose: 'flashkick',
+    startup: 3, active: 14, recovery: 0,
+    invuln: 5, launch: { vy: -7.0, vx: 2.2 }, landRecovery: 18,
+    damage: 12, hitstun: 20, knockback: 2.6, hitstop: 7,
+    blockstun: 16, blockKnockback: 2.2, knockdown: true,
+    hitbox: { x: 0, y: -62, w: 32, h: 48 }, level: 'mid'
+  },
+  // 高橋「アップセル」:その場で体を倒して、真上近くへ蹴り上げる打ち上げ技(跳ばない)。相手を高く浮かせる
+  upsell: {
+    label: 'アップセル',
+    cancel: 'super', ai: 'anti',
+    special: true, command: 'uppercut', button: 'kick', fx: 'upsell',
+    pose: 'flashkick',
+    startup: 6, active: 7, recovery: 24,
+    anim: { rot: [0, -26, 2, 6], pivot: 8 },
+    pop: -7,
+    damage: 12, hitstun: 22, knockback: 1.6, hitstop: 8,
+    blockstun: 17, blockKnockback: 2.4, knockdown: true,
+    hitbox: { x: -2, y: -68, w: 26, h: 52 }, level: 'mid'
+  },
+  // 石井「登頂」:山頂めざして、いちばん高く跳び上がる蹴り。着地は大きな隙
+  summit: {
+    label: '登頂',
+    cancel: 'super',
+    special: true, command: 'uppercut', button: 'kick', fx: 'summit',
+    pose: 'flashkick',
+    startup: 4, active: 20, recovery: 0,
+    invuln: 8, launch: { vy: -8.6, vx: 1.0 }, landRecovery: 26,
+    damage: 14, hitstun: 22, knockback: 2.4, hitstop: 8,
+    blockstun: 17, blockKnockback: 2.4, knockdown: true,
+    hitbox: { x: -2, y: -80, w: 26, h: 66 }, level: 'mid'
   }
 };
