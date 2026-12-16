@@ -72,6 +72,7 @@
       Game.Logic.Projectile.reset();
       Game.Core.InputHistory.reset();
       Game.Render.Effects.reset();
+      Game.Render.MoveFx.reset();
       Game.Render.UI.reset();
       this.hitstop = 0;
       this.lastSec = -1;                          // 残り10秒からの秒刻みの音のため
@@ -172,6 +173,7 @@
       if (near && f[1].wallPush) { f[0].x -= f[1].wallPush; f[0].clampToStage(); }
 
       Game.Logic.Projectile.update();
+      Game.Render.MoveFx.update(f);                    // 技ごとの演出(軌跡・残像・着地)。動きのあと、判定の前に
       const throws = [];
       f.forEach(function (fi) { if (fi.throwEvent) { throws.push(fi.throwEvent); fi.throwEvent = null; } });
       if (!resolve) return;
@@ -186,6 +188,7 @@
           return;
         }
         Battle.gainMeter(h);
+        Game.Render.MoveFx.hit(h);                  // 技の名前に合わせた、当たり・ガードの演出
         if (!h.blocked) Battle.noteCombo(h);
         if (h.blocked) {
           // ガード:止まる時間は短め、画面は揺らさない

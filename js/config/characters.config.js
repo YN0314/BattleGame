@@ -31,17 +31,16 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['overtime', 'uppercut', 'flashkick', 'briefcase', 'commit'],
+    specials: ['overtime', 'uppercut', 'heelkick', 'briefcase', 'commit'],
     overrides: {
       standPunch: { hitbox: { x: 6, y: -40, w: 24, h: 8 } },               // リーチが長い
       standKick: { damage: 9 },
-      uppercut: { label: 'リファクタ', damage: 14 },                          // →↓↘+P:対空(技術好き:構造を作り直す)
-      flashkick: { label: 'ヒールキック', damage: 13 }                          // →↓↘+K:ヒールキック
+      uppercut: { label: 'リファクタ', damage: 14 }                           // →↓↘+P:対空(技術好き:構造を作り直す)。→↓↘+K は ヒールキック(heelkick)、↓↘→+K は コミット(commit。3 連続蹴り)
     }
   },
 
   // 写真から:今井。社長・淡泊・誤記に強い経営者
-  //   STAMP 決裁印(↓↘→+P)・TOP DOWN トップダウン(↓↘→+K。踏み込み)・DECISION 経営判断(→↓↘+P)・DISMISS 解任(→↓↘+K)・
+  //   STAMP 決裁印(↓↘→+P)・TOP DOWN トップダウン(↓↘→+K。急降下蹴り)・DECISION 経営判断(→↓↘+P)・解雇(→↓↘+K。バク宙)・
   //   超必殺 TAKEOVER(飛び道具)と RESTRUCTURE(←↙↓↘→を2回+P の投げ)。(2026-12-07:RED PEN(ため)と FIRED(投げ)を外した)
   imai: {
     name: 'IMAI',
@@ -54,11 +53,9 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['restructure', 'takeover', 'uppercut', 'flashkick', 'stamp', 'lunge'],   // ←↓→←↓→ は ↓→↓→ を含むので、投げの超必殺(restructure)を飛び道具の超必殺(takeover)より先に判定する
+    specials: ['restructure', 'takeover', 'uppercut', 'kaiko', 'stamp', 'topdown'],   // ←↓→←↓→ は ↓→↓→ を含むので、投げの超必殺(restructure)を飛び道具の超必殺(takeover)より先に判定する
     overrides: {
-      uppercut: { label: '決断', damage: 14 },
-      flashkick: { label: '解雇', damage: 14 },
-      lunge: { label: 'トップダウン', damage: 14 }
+      uppercut: { label: '決断', damage: 14 }                                  // →↓↘+K は 解雇(kaiko。バク宙)、↓↘→+K は トップダウン(topdown。急降下蹴り)
     }
   },
 
@@ -76,12 +73,10 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['bullrun', 'uppercut', 'flashkick', 'coinshot', 'lunge'],
+    specials: ['bullrun', 'uppercut', 'stoploss', 'coinshot', 'golong'],
     overrides: {
       crouchKick: { damage: 7 },
-      uppercut: { label: '急騰', damage: 14 },
-      flashkick: { label: '損切り', damage: 13 },                      // 対空なので、ほかのキャラと同じく前へ跳ぶ(以前は後ろへ跳んでいた)
-      lunge: { label: 'ゴーロング' }
+      uppercut: { label: '急騰', damage: 14 }                                // →↓↘+K は 損切り(stoploss。前宙返り)、↓↘→+K は ゴーロング(golong。大きな弧の飛び蹴り)
     }
   },
 
@@ -99,11 +94,10 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['foodtruck', 'uppercut', 'flashkick', 'fryingpan', 'delivery'],
+    specials: ['foodtruck', 'uppercut', 'flambe', 'fryingpan', 'delivery'],
     overrides: {
       standKick: { damage: 9 },
-      uppercut: { label: '強火炒め', damage: 13 },
-      flashkick: { label: 'フランベ', damage: 12 }
+      uppercut: { label: '強火炒め', damage: 13 }                            // →↓↘+K は フランベ(flambe。炎の蹴り上げ)、↓↘→+K は デリバリー(delivery。滑り込む蹴り)
     }
   },
 
@@ -121,12 +115,10 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['ddos', 'uppercut', 'flashkick', 'packet', 'lunge'],
+    specials: ['ddos', 'uppercut', 'papakick', 'packet', 'deploy'],
     overrides: {
       standPunch: { damage: 6 },
-      uppercut: { label: '応援', damage: 13 },
-      flashkick: { label: 'パパキック', damage: 13 },
-      lunge: { label: 'デプロイ' }
+      uppercut: { label: '応援', damage: 13 }                                // →↓↘+K は パパキック(papakick。2 連続蹴り上げ)、↓↘→+K は デプロイ(deploy。ロケットの飛び蹴り)
     }
   },
 
@@ -145,11 +137,10 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['toughlove', 'uppercut', 'flashkick', 'plushtoss', 'strict'],
+    specials: ['toughlove', 'uppercut', 'pirouette', 'plushtoss', 'strict'],
     overrides: {
       standKick: { damage: 8 },
-      uppercut: { label: 'リフトアップ', damage: 13 },
-      flashkick: { label: 'ピルエット', damage: 12 }
+      uppercut: { label: 'リフトアップ', damage: 13 }                        // →↓↘+K は ピルエット(pirouette。竜巻)、↓↘→+K は スパルタ(strict。盾の衝撃波)
     }
   },
 
@@ -167,10 +158,9 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['deathmarch', 'uppercut', 'flashkick', 'hotfix', 'tryhard'],
+    specials: ['deathmarch', 'uppercut', 'lastspurt', 'hotfix', 'tryhard'],
     overrides: {
-      uppercut: { label: '徹夜', damage: 13 },
-      flashkick: { label: 'ラストスパート', damage: 12 }
+      uppercut: { label: '徹夜', damage: 13 }                                // →↓↘+K は ラストスパート(lastspurt。残像の蹴り上がり)、↓↘→+K は ド根性(tryhard。前転して足払い)
     }
   },
   // kira さんの brave-fighters から:タカハシ(ID は takahashi_k)。営業・敏腕・ギャグ好き。絵は kira さんの画像(takahashi_k_sheet)
@@ -187,10 +177,9 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['finalapproval', 'uppercut', 'flashkick', 'cardshot', 'slide'],
+    specials: ['finalapproval', 'uppercut', 'upsell', 'cardshot', 'slide'],
     overrides: {
-      uppercut: { label: 'クロージング', damage: 14 },
-      flashkick: { label: 'アップセル', damage: 12 }
+      uppercut: { label: 'クロージング', damage: 14 }                        // →↓↘+K は アップセル(upsell。打ち上げ)、↓↘→+K は 定時スライド(slide。足払い)
     }
   },
   // kira さんの brave-fighters から:ケンタロウ = ISHII(ID は ishii_k)。アプリケーションエンジニア・登山・淡泊・ドライ。絵は kira さんの画像(ishii_k_sheet。社内用)
@@ -207,11 +196,9 @@ Game.Config.characters = {
       jumpPunch: 'jumpPunch', jumpKick: 'jumpKick',
       throw: 'throw'
     },
-    specials: ['avalanche', 'uppercut', 'flashkick', 'snowball', 'flyKick'],
+    specials: ['avalanche', 'uppercut', 'summit', 'snowball', 'eisen'],
     overrides: {
-      flyKick: { label: 'アイゼン', damage: 12 },
-      uppercut: { label: 'ピッケル', damage: 14 },
-      flashkick: { label: '登頂', launch: { vy: -8.6, vx: 1.0 }, damage: 13 }
+      uppercut: { label: 'ピッケル', damage: 14 }                          // →↓↘+K は 登頂(summit。いちばん高い跳び蹴り)、↓↘→+K は アイゼン(eisen。氷柱の飛び道具)
     }
   },
 };

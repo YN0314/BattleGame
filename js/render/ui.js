@@ -284,22 +284,39 @@
     const ax = 290, ay = 150;
     ctx.fillStyle = 'rgba(30,34,70,0.7)'; ctx.fillRect(196, 52, 180, 130);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(200, ay + 1, 172, 1);
-    let name = m.pose || sel.name, frame = 0;
+    let name = m.pose || sel.name, frame = 0, previewAnim = null;
     if (m.throw || m.hitFrame !== undefined) {
       const at = m.poseAt || [0, m.hitFrame, m.hitFrame + 10], total = at[2] + 18, t = scene.pauseT % (total + 20);
       at.forEach(function (st, i) { if (t >= st) frame = i; });
     } else {
-      const total = m.startup + (m.active || 0) + (m.recovery || 0), t = Math.min(scene.pauseT % (total + 24), total);
-      const xx = t < m.startup ? t / Math.max(1, m.startup) : 1;
+      const from = m.hitFrom !== undefined ? m.hitFrom : m.startup;
+      const total = from + (m.active || 0) + (m.recovery || (m.launch ? 14 : 0)), t = Math.min(scene.pauseT % (total + 24), total);
+      const xx = t < from ? t / Math.max(1, from) : 1;
       frame = xx * xx;
-      if (t >= m.startup + (m.active || 0)) {
-        const r = (t - m.startup - (m.active || 0)) / Math.max(1, m.recovery || 1), e = Math.min(1, r * 1.5);
+      if (t >= from + (m.active || 0)) {
+        const r = (t - from - (m.active || 0)) / Math.max(1, m.recovery || (m.launch ? 14 : 1)), e = Math.min(1, r * 1.5);
         frame = 1 + e * e * (3 - 2 * e);
       }
+      if (m.poseSeq) {                                  // 連続蹴りなど、途中でポーズが変わる技
+        let seg = 0;
+        m.poseSeq.forEach(function (e, i) { if (t >= e[0]) seg = i; });
+        name = m.poseSeq[seg][1];
+        if (m.poseSeq[seg][2] !== undefined) frame = m.poseSeq[seg][2];
+        else if (seg > 0 && t < from + (m.active || 0)) frame = Math.min(1, (t - m.poseSeq[seg][0] + 1) / 3);
+      }
+      previewAnim = m.anim ? Game.Logic.Fighter.animAt(m, t) : null;
     }
     const img = S.get(name, frame, fi.palette, fi.char.sprite), k = 1.5 * (fi.char.scale || 1);
     const ox = img.originX !== undefined ? img.originX : S.originX, oy = img.originY !== undefined ? img.originY : S.originY;
-    ctx.drawImage(img, ax - ox / RES * k, ay - oy / RES * k, img.width / RES * k, img.height / RES * k);
+    ctx.save();
+    ctx.translate(ax, ay);                              // 足元を原点に
+    if (previewAnim) {                                  // 体の回転・向きの回し(技の anim)
+      ctx.translate(0, -previewAnim.pivot * k);
+      ctx.rotate(previewAnim.rot); ctx.scale(previewAnim.sx, 1);
+      ctx.translate(0, previewAnim.pivot * k);
+    }
+    ctx.drawImage(img, -ox / RES * k, -oy / RES * k, img.width / RES * k, img.height / RES * k);
+    ctx.restore();
     // 数値
     const st = [];
     // 弱・強で変わる必殺技(超必殺技・投げ・回復技は除く)は、ダメージと硬直を「弱/強」の形で、2行目に出す

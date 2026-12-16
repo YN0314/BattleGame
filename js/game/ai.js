@@ -25,7 +25,7 @@
       const dx = Math.abs(opp.x - me.x);
       if ((opp.state === 'attack' || opp.state === 'jumpattack' || opp.state === 'special') && opp.move && dx < R.threat + 20) {
         const m = opp.char.moves[opp.move];
-        if (m && m.hitbox && opp.attackFrame < m.startup + m.active) return m.level || 'mid';
+        if (m && m.hitbox && opp.attackFrame < opp.hitFrom(m) + m.active) return m.level || 'mid';
       }
       const shots = Game.Logic.Projectile.list();
       for (let i = 0; i < shots.length; i++) {
@@ -48,6 +48,7 @@
         if (m.cost) return false;                    // 超必殺技は 'super' のときだけ選ぶ
         if (kind === 'shot') return !!m.projectile;
         if (kind === 'grab') return !!m.throw;
+        if (m.ai) return m.ai === kind;               // ai: 技の側から、使いどころを指定する('rush' = 前へ踏み込む技 / 'anti' = 対空)。跳んで前へ出る蹴りなどを、対空に使わないため
         if (kind === 'rush') return !!m.advance && !!m.hitbox && !m.launch && !m.projectile && !m.throw;
         if (kind === 'buff') {
           const g = m.gain;

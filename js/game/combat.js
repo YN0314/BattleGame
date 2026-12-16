@@ -9,7 +9,7 @@
   function currentBox(f) {
     const hb = f.moveData.hitbox;
     if (!Array.isArray(hb)) return hb;
-    const t = f.attackFrame - f.moveData.startup;
+    const t = f.attackFrame - f.hitFrom(f.moveData);
     let cur = hb[0];
     hb.forEach(function (b) { if (t >= (b.t || 0)) cur = b; });
     return cur;

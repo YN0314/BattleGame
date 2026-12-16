@@ -46,6 +46,26 @@
     canvas.style.imageRendering = (scale >= 1 && scale === Math.floor(scale)) ? 'pixelated' : 'auto';
   }
 
+  // キャラの絵を 1 枚描く(本体と残像で共通)。anim があれば、体の中心を軸に回す(宙返り・前転・旋風脚)
+  function drawBody(x, y, facing, cs, pose, anim, palette, sprite) {
+    const S = Game.Data.Sprites;
+    const img = S.get(pose.name, pose.frame, palette, sprite);
+    ctx.save();
+    ctx.translate(Math.round(x * RES) / RES, Math.round(y * RES) / RES);
+    if (facing < 0) ctx.scale(-1, 1);       // 左向きは反転
+    if (cs !== 1) ctx.scale(cs, cs);          // 足元を中心に拡大・縮小
+    if (anim) {
+      ctx.translate(0, -anim.pivot);
+      ctx.rotate(anim.rot);
+      ctx.scale(anim.sx, 1);
+      ctx.translate(0, anim.pivot);
+    }
+    const ox = img.originX !== undefined ? img.originX : S.originX;       // 画像の見た目は、コマごとに足元の位置が違う
+    const oy = img.originY !== undefined ? img.originY : S.originY;
+    ctx.drawImage(img, -ox / RES, -oy / RES, img.width / RES, img.height / RES);
+    ctx.restore();
+  }
+
   function drawFighter(f) {
     const S = Game.Data.Sprites;
     const D = Game.Config.display;
@@ -58,16 +78,14 @@
     const sw = Math.max(10, 24 - Math.floor(air / 6)) * cs;
     disc(Math.round(f.x * RES) / RES, D.floorY + 0.5, sw / 2, 1.6, 'rgba(0,0,0,0.35)');
 
-    const pose = f.pose();
-    const img = S.get(pose.name, pose.frame, f.palette, f.char.sprite);
-    ctx.save();
-    ctx.translate(px, py);
-    if (f.facing < 0) ctx.scale(-1, 1);     // 左向きは反転
-    if (cs !== 1) ctx.scale(cs, cs);          // 足元を中心に拡大・縮小
-    const ox = img.originX !== undefined ? img.originX : S.originX;       // 画像の見た目は、コマごとに足元の位置が違う
-    const oy = img.originY !== undefined ? img.originY : S.originY;
-    ctx.drawImage(img, -ox / RES, -oy / RES, img.width / RES, img.height / RES);
-    ctx.restore();
+    // 技の残像(蹴りの軌跡)を、本体の後ろに薄く重ねる
+    const Fx = Game.Render.MoveFx, gh = Fx ? Fx.ghostsOf(f.index) : [];
+    gh.forEach(function (g, i) {
+      ctx.globalAlpha = 0.16 + 0.26 * (i + 1) / gh.length;
+      drawBody(g.x, g.y, g.facing, g.cs, g.pose, g.anim, g.palette, g.sprite);
+    });
+    ctx.globalAlpha = 1;
+    drawBody(f.x, f.y, f.facing, cs, f.pose(), f.motionAnim(), f.palette, f.char.sprite);
 
     // 気絶:頭の上を星が回る
     if (f.state === 'dizzy') {
@@ -261,6 +279,32 @@
       }
       fwdRect(p, cx, 2, cy + 1.2, 1.4, 1.4, '#ff4a3a'); fwdRect(p, cx, -3, cy + 4.6, 1.2, 1.2, '#c01c14');         // インクのしずく
     },
+    // 盾の衝撃波(スパルタ):青銅色の大きな盾が、前へ押し出されていく。後ろに衝撃の線
+    shield: function (p, cx, cy, s) {
+      const h = 15, w = 7, wob = Math.floor(p.age / 2) % 2 ? 0.5 : 0;
+      for (let i = 1; i <= 3; i++) fwdRect(p, cx, -w - i * 5, cy - 7 + i * 4.2 - wob, 7 - i, 0.9, i === 1 ? '#f4e3a4' : '#c7a85a');   // 衝撃の線
+      fwdRect(p, cx, -w, cy - h / 2 - 1 + wob, w * 2 - 1, h + 2, '#2a1c08');
+      fwdRect(p, cx, -w + 1, cy - h / 2 + wob, w * 2 - 3, h, '#b8862a');
+      fwdRect(p, cx, -w + 1, cy - h / 2 + wob, 2.4, h, '#7a5412');                                // 縁の影
+      fwdRect(p, cx, 0, cy - h / 2 + wob, w - 2, h, '#e0b44a');                                  // 前の面
+      disc(cx + p.dir * 1.2, cy + wob, 3.2, 3.2, '#2a1c08'); disc(cx + p.dir * 1.2, cy + wob, 2.4, 2.4, '#c43a2a');   // 赤い紋章
+      fwdRect(p, cx, 0.4, cy - 0.6 + wob, 2.4, 1.2, '#fff2a8');
+    },
+    // 氷柱(アイゼン):地面から次々に生える氷のとげ。先頭ほど大きい
+    icespike: function (p, cx, cy, s) {
+      const fl = Game.Config.display.floorY;
+      for (let i = 0; i < 5; i++) {
+        const ox = -p.dir * i * 9, grow = Math.min(1, Math.max(0, (p.age - 0) / 6 - i * 0.12 + 0.35)), hh = (19 - i * 3) * grow;
+        if (hh <= 0.6) continue;
+        const x = cx + ox, wbase = 4.2 - i * 0.5;
+        ctx.fillStyle = '#1b3a5a';
+        ctx.beginPath(); ctx.moveTo(Math.round((x - wbase - 0.7) * RES) / RES, fl); ctx.lineTo(Math.round(x * RES) / RES, Math.round((fl - hh - 0.7) * RES) / RES); ctx.lineTo(Math.round((x + wbase + 0.7) * RES) / RES, fl); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = i % 2 ? '#7cc4f0' : '#a8e0ff';
+        ctx.beginPath(); ctx.moveTo(Math.round((x - wbase) * RES) / RES, fl); ctx.lineTo(Math.round(x * RES) / RES, Math.round((fl - hh) * RES) / RES); ctx.lineTo(Math.round((x + wbase) * RES) / RES, fl); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.moveTo(Math.round((x - wbase * 0.5) * RES) / RES, fl); ctx.lineTo(Math.round(x * RES) / RES, Math.round((fl - hh) * RES) / RES); ctx.lineTo(Math.round((x - wbase * 0.1) * RES) / RES, fl); ctx.closePath(); ctx.fill();
+      }
+    },
     // キッチンカー:白いバンが、屋根の縞のひさしをつけて走る
     truck: function (p, cx, cy, s) {
       const bob = Math.floor(p.age / 3) % 2 ? 0.6 : 0;
@@ -339,6 +383,7 @@
     scene.fighters.forEach(drawFighter);
     const shots = Game.Logic.Projectile.list();
     shots.forEach(drawProjectile);
+    if (Game.Render.MoveFx) Game.Render.MoveFx.draw(ctx);                       // 技の演出(粒・軌跡)
     if (Game.Core.Debug.showBoxes()) {
       scene.fighters.forEach(drawBoxes);
       shots.forEach(function (p) {
