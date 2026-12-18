@@ -1458,6 +1458,44 @@ pre code { padding:0; background:none; }
 <li>残した課題: 『NAKAGAWA 専用の立ち絵と同じ作り込み』(胸から上を、選択画面のために描き下ろした絵)にするには、ゲーム用の絵とは別に、8 人分の胸から上の絵を新しく作る必要がある(<code>claude/brave_style_character_prompts.md</code>・<code>gemini_sprite_prompt.md</code> の指示文が使える)。できたら、<code>portrait_&lt;キャラ&gt;.png</code> を差し替えるだけで反映される(寸法は 584×720・頭の高さ 245・頭の中心 (301,130)。ずれるときは <code>palettes.js</code> の <code>head</code>・<code>bust</code> を直す)。</li>
 <li>戻すとき: 変更前のファイルは <code>Claude outputs\before_select_resolution</code> にある(<code>js/data/palettes.js</code>・<code>js/render/portrait.js</code>・設計書)。<code>palettes.js</code> の追加部分(『選択画面・VS画面の立ち絵』のブロック)を消すだけでも、8 人は今までの切り出しに戻る。新規の <code>assets/portrait_*.png</code>・<code>tools/make_select_portraits.py</code> は、読み込まれなければ使われない。</li>
 </ul>
+<h3 id="11b79-assets-cleanup-2026-12-18">11b.79 assets の使われていないファイルを削除した(2026-12-18)</h3>
+<ul>
+<li>要望: 「asset配下の不要なファイルがあれば削除して」。</li>
+<li>調べ方: 9人のキャラ・11のステージで対戦を開き、<code>assets/</code> から実際に読み込まれたファイルをすべて記録した(Playwright のリクエストの記録)。さらに、<code>index.html</code>・<code>js/</code>・<code>tools/</code> の参照と突き合わせ、どこからも使われていないものを選んだ。</li>
+<li>削除(6ファイル、約1.0MB): <code>imai_a_portrait.png</code>(526KB。どこからも参照されていない。選択画面の立ち絵は 11b.78 の <code>portrait_imai.png</code> を使う)、<code>nakagawa_sheet_1p.png</code>・<code>nakagawa_sheet_2p.png</code>(旧デザインの NAKAGAWA の絵。いまの <code>nakagawa_design_sheet</code> は <code>image</code> を新しい絵に差し替えていて、使われていなかった)、<code>hero_sheet.data.js</code>・<code>hero_sheet_1p.png</code>・<code>hero_sheet_2p.png</code>(HERO は自動生成の絵(<code>style: 'karate'</code>)で動いていて、この画像シートはどの見た目からも使われていなかった。README の見本だっただけ)。</li>
+<li>直した点: <code>index.html</code> から <code>hero_sheet.data.js</code> の読み込みを外した。<code>assets/nakagawa_sheet.data.js</code> の定義は消さない(新しい <code>nakagawa_design_sheet</code> が <code>...Game.Data.Sheets.nakagawa_sheet</code> でコマの切り出し(frames)を引き継いでいるため)。先頭に、画像を削除したことと、残している理由をコメントで足した。<code>assets/README.md</code> の見本を <code>hero_sheet</code> から <code>kira_sheet</code> に変えた。</li>
+<li>残したもの: BGM の8曲と <code>assets/bgm/</code> の <code>CREDITS.md</code>・<code>README.md</code>、ステージ画像6枚(PHOTO ステージの <code>stage_ikebukuro.png</code> も、ステージ一覧に入っているので残す)、<code>face_takahashi.data.js</code>・<code>parts_takahashi.data.js</code>(手描きのタカハシが使う)、<code>portrait_*.png</code> 8枚(11b.78)。<code>assets/nakagawa_src/</code>(旧デザインの NAKAGAWA の Aseprite の元データ2つと、シートの確認用の画像)は、ゲームからは使われていないが、描き直せる元データなので、消さずに残した(要確認)。</li>
+<li>確認: 削除のあとに、全キャラ・全ステージでの読み込みの記録をもう一度とった。読み込みに失敗したファイルや、ページのエラーはなし(BGM の8曲のうち5曲で読み込みの中断が出るが、削除の前の版でも同じ曲で同じように出る。削除とは関係ない)。スモークテストもエラーなし。</li>
+<li>戻すとき: 削除したファイルと、直す前の <code>index.html</code>・<code>assets/nakagawa_sheet.data.js</code>・<code>assets/README.md</code>・設計書は、<code>Claude outputs\before_assets_cleanup</code> にある(フォルダの構造のまま)。</li>
+</ul>
+<h3 id="11b80-assets-nakagawa-src-2026-12-18">11b.80 assets のうち、ゲームから参照されていない元データを削除した(2026-12-18)</h3>
+<ul>
+<li>要望: 「ゲームで参照していないデータは削除してOK」(11b.79 で『残した(要確認)』としていた <code>assets/nakagawa_src/</code> について)。</li>
+<li>確認: <code>assets/</code> の全ファイルを、<code>index.html</code>・<code>js/</code>・<code>css/</code>・<code>tools/</code> からの参照(ファイル名の検索)と、11b.79 でとった実行時の読み込みの記録で見直した。参照されていないのは <code>assets/nakagawa_src/</code> の3ファイル(<code>nakagawa_1p.aseprite</code>・<code>nakagawa_2p.aseprite</code>・<code>nakagawa_sheet_preview_1p.png</code>。旧デザインの NAKAGAWA の Aseprite の元データと、シートの確認用の画像。計約370KB)だけだった。ほかは、すべてゲームから読み込まれている(<code>portrait_*.png</code> は <code>palettes.js</code> が名前を組み立てて読むので、ファイル名の検索には出ない)。</li>
+<li>削除: <code>assets/nakagawa_src/</code> のフォルダごと(3ファイル)。<code>assets/bgm/</code> の <code>README.md</code>・<code>CREDITS.md</code> と <code>assets/README.md</code> は、ゲームが読むものではないが、出典・ライセンスの記録と使い方の説明なので残した。</li>
+<li>戻すとき: 3ファイルとも、<code>Claude outputs\before_assets_cleanup\assets\nakagawa_src</code> にある(MD5 は同じ)。<code>assets/nakagawa_src/</code> へ戻せばよい。</li>
+</ul>
+<h3 id="11b81-battle-resolution-2026-12-18">11b.81 戦闘画面のキャラクターの解像度をそろえた(NAKAGAWA のシートを2倍の細かさにした)(2026-12-18)</h3>
+<ul>
+<li>要望: 「戦闘画面のキャラクターの解像度を合わせてほしい。一番いい解像度に合わせられるか。」</li>
+<li>原因: 戦闘のキャラは、シート(<code>Game.Data.Sheets</code>)のコマを <code>sprites.js</code> の <code>paintSheet</code> で <code>RES / artScale</code> 倍して作り、<code>renderer.js</code> の <code>drawBody</code> が <code>char.scale</code>(1.5。松崎だけ 1.35)をかけて、補間なし(最近傍)で描く。シートの画像から実測すると、立ち姿の高さは NAKAGAWA だけ約101px(<code>artScale</code> 2、1コマ160×160)、ほかの8人は192〜196px(<code>artScale</code> 4、1コマ320×256 または 416×256)だった。つまり画面で見える『絵の1ドットの大きさ』が、NAKAGAWA は 3 倍、ほかは 1.5 倍で、NAKAGAWA だけが約1.9倍粗い(ブロック状)になっていた。ほかの8人は、画風(ドット絵調・手描き調)は違っても細かさはそろっている(元の絵を整数倍に拡大したものもない)。</li>
+<li>対処: NAKAGAWA の <code>nakagawa_design_sheet_1p.png</code>(1920×1440)の全97コマを、1コマずつ <strong>2倍に拡大</strong>して <code>assets/nakagawa_design_sheet_2x.png</code>(3840×2880、3.2MB)にした。拡大は OpenCV の超解像(EDSR ×2。CPU で動く。1コマ約7〜10秒)で、輪郭の段差をなめらかにし、そのあとでぼやけを戻すために弱いアンシャープ(半径1.0・強さ0.8)をかけた。コマの外側(透明な所)は、色が見えないので 0 にして、PNG の大きさを約9MB→3.2MB にした。最近傍・Lanczos・ESPCN・EDSR を NAKAGAWA の待機コマで比べて、輪郭がいちばんきれいだった EDSR にした。</li>
+<li>変えたファイル: <code>assets/nakagawa_sheet.data.js</code> の末尾で、<code>nakagawa_design_sheet</code> を『<code>nakagawa_sheet</code>(160マス・<code>artScale</code> 2 の座標のまま)の各コマの x・y・w・h・ox・oy と <code>face</code> を2倍にして、<code>artScale</code> を 4 にし、画像を <code>nakagawa_design_sheet_2x.png</code> にしたもの』として組み立てるようにした。<code>nakagawa_sheet</code>(元の座標)はそのまま残してあり、<code>thumb.heads</code> や当たり判定(ゲーム単位)には影響しない。コマの大きさ・基準点は、全97コマで変更前と完全に一致することを確認した(画面上の位置・大きさは変わらない)。</li>
+<li>追加: <code>tools/upscale_sheet.py</code>(拡大の道具。<code>python tools/upscale_sheet.py 元.png 先.png --cell 160 --model EDSR_x2.pb</code>。モデルは GitHub の Saafke/EDSR_Tensorflow の <code>EDSR_x2.pb</code> を別に用意する。<code>--sharpen 0</code> で強調なし)。</li>
+<li>削除: 参照されなくなった <code>assets/nakagawa_design_sheet_1p.png</code>(約1MB)。戻すときは <code>Claude outputs\before_battle_resolution\assets</code> から。</li>
+<li>試したが採用しなかったこと: 描画のときに補間をかける(<code>imageSmoothingEnabled = true</code>)方法。全員がぼやけて、最近傍より見づらくなったので、やめた。戦闘の描き方(<code>drawBody</code>・<code>paintSheet</code>)は変えていない。</li>
+<li>確認: 全キャラ待機コマを実際の戦闘の倍率で並べて比べると、NAKAGAWA のブロック感がなくなり、ほかの8人と同じなめらかさになった(ポーズ18種でも、前後で位置・大きさは同じで、粗さだけが消えた)。戦闘画面(9人)・一時停止画面の技の見本・スモークテストはエラーなし。起動(タイトル表示まで)は 約1.4秒で、変更前と同じ。読み込みが失敗するファイルもない。</li>
+<li>限界: 拡大では、元の絵になかった細部(顔のしわ・目鼻など)は増えない。NAKAGAWA の顔は、ほかの8人より少しのっぺりして見える。本当に同じ細かさの絵にするには、NAKAGAWA のシートを、細かい絵として描き直す(Gemini の指示文は Project の <code>claude/brave_style_character_prompts.md</code> にある)必要がある。描き直した絵は、同じ形式(<code>artScale</code> 4)にすれば、そのまま差し替えられる。</li>
+</ul>
+<h3 id="11b82-bgm-credits-2026-12-18">11b.82 BGM の出典・ライセンス・クレジットを CREDITS.md に書き、サイトで曲名・作者を確認した(2026-12-18)</h3>
+<ul>
+<li>依頼者から、BGM 8曲の入手元・ライセンス・クレジットの情報を受けた: 出典 https://opentracks.com/ 、ライセンス https://opentracks.com/help/articles/license/ 、クレジットは任意(https://opentracks.com/help/articles/license-usage/#faq-13)。続けて『対象サイトから確認することはできない?』との依頼があり、サイトと公式YouTubeで確認した。</li>
+<li>反映: <code>assets/bgm/CREDITS.md</code> の『入手元』『ライセンス・利用条件』『クレジット表記』を8曲ぶん埋め、冒頭に OpenTracks のまとめ(出典・ライセンス・クレジット・利用条件・任意で表示するときの文面の案・作者ごとの条件)を足した。11b.47 の『権利: …まだ書けていない』は、この節でおおむね解消した(3曲の曲名・作者・曲のページが未特定)。</li>
+<li>FAQ の内容: クレジット表示は『原則として任意』。例外は、2027-01-01 以降に公開する音楽・リズムゲームで曲を遊ぶ対象として使う場合(曲名・作曲者名の表示が必要)。BraveFighters は対戦ゲームなので、表示は要らない。サイト利用規約にも、表示は要らない(権利は作者が持つ)とある。商用・ゲームでの利用は可(曲をその作品の主な中身にするのは不可)。</li>
+<li>サイトで特定できた5曲(曲名・作者。作者のページの条件も確認): <code>Who_Is_the_Champion.mp3</code> = Who Is the Champion(Low。ページの再生時間 2:58 がファイルと一致)、<code>強い者との戦い.mp3</code> = こっけ(西本康佑)、<code>Metal_Talons.mp3</code> = オオヒラセイジ、<code>Fighting_spirits.mp3</code> = Fighting spirits(Causality Sound。再生時間 1:29 がファイルと一致。同名に近い『Fighting Spirit』(風人)は別の曲)、<code>タイマン_Duel.mp3</code> = タイマン/Duel(田中芳典)。作者ページの条件は、Low・こっけ・オオヒラセイジが Site license、Causality Sound・田中芳典は独自条件の記載なし(どれもサイト規約に従う)。</li>
+<li>特定できなかった3曲: <code>GEARS.mp3</code>・<code>BARRAGE_OF_FISTS.mp3</code>・<code>FIGHTING_STANCE.mp3</code>。サイト内の検索と検索サービスでは、同じ名前の曲のページが見つからなかった。曲名・作者・曲のページは『要確認』のまま。OpenTracks のダウンロード履歴(ログイン後)など、ダウンロードしたときの記録から探すのが確実。</li>
+<li>注意: サイトは 2026-09-15 に DOVA-SYNDROME から OpenTracks に名前が変わった(旧 URL <code>dova-s.jp</code> は <code>opentracks.com</code> に転送される)。曲のページの URL は <code>opentracks.com/bgm/detail/&lt;番号&gt;</code> を書いた。サイトの記載は変わることがあるので、配る前にもう一度見る。</li>
+</ul>
 </main>
 <script>
 document.querySelectorAll('table').forEach(t => {

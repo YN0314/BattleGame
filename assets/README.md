@@ -16,11 +16,12 @@
 3. **変換する。** `python3 tools/aseprite_to_sheet.py 書き出したJSON 名前 --art-scale 1`
    → `assets/名前.data.js` ができる。PNG は `assets/名前_1p.png`(2P色があれば `名前_2p.png`)に置く。
 4. **登録する。**
-   - `index.html` の `<script src="assets/名前.data.js">` を、`assets/hero_sheet.data.js` の行の下に足す。
+   - `index.html` の `<script src="assets/名前.data.js">` を、`assets/nakagawa_sheet.data.js` などの行の下に足す。
    - `js/data/palettes.js` の `Game.Data.Looks` に `{ style: 'sheet', sheet: '名前', fallback: 'hero', palettes: Game.Data.Palettes }` を足す。
    - `js/config/characters.config.js` のキャラの `sprite` にその名前を書く(`order` にも並べる)。
 
-見本は `hero_sheet`(ヒーローの絵を `tools/export_sheet.py` で画像に書き出したもの)です。構成はこれと同じです。
+見本は `kira_sheet`(`assets/kira_sheet.data.js` と `assets/kira_sheet.png`)です。構成はこれと同じです。
+(以前の見本 `hero_sheet` は、どの見た目からも使われていなかったため 2026-12-18 に削除した。自動生成の絵を画像に書き出したいときは、`tools/export_sheet.py` が使える。)
 
 ## 切り出し定義の形式(`assets/名前.data.js`)
 
