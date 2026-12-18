@@ -260,6 +260,17 @@ Game.Data.Looks.sasaki_v = vecLook(
 
 Game.Data.Looks.sasaki_white = { style: 'sheet', sheet: 'sasaki_sheet', fallback: 'sasaki_v', palettes: Game.Data.Looks.sasaki_v.palettes };
 
+// 選択画面・VS画面の立ち絵(2026-12-16、設計書 11b.78)。NAKAGAWA(nakagawa_design.portrait)と同じ寸法にそろえた専用の絵を、残りの8人にも持たせる。
+//   元絵は docs/*-concepts の画像(頭の高さ約200〜250ドット。対戦用のシートは約30〜50ドット)。tools/make_select_portraits.py で
+//   「頭の高さ245・頭の中心(301,130)」になるよう 584×720 に切り出してある(背景は透明)。lazy:true = 起動を待たせず、あとから読み込む
+(function () {
+  const BUST = { bust: [0, 0, 584, 720], face: [165, 4, 308, 445], head: [301, 130, 245], lazy: true };
+  [['imai_a', 'imai'], ['kira_sheet', 'kira'], ['koshika_sheet', 'koshika'], ['matsuzaki_coat', 'matsuzaki'], ['nakano_striped', 'nakano'],
+   ['sasaki_white', 'sasaki'], ['takahashi_k', 'takahashi_k'], ['ishii_k', 'ishii_k']].forEach(function (pair) {
+    Game.Data.Looks[pair[0]].portrait = Object.assign({ image: 'assets/portrait_' + pair[1] + '.png' }, BUST);
+  });
+})();
+
 // 持ち物の取り替え(held):技のポーズの「書類(paperHeld)・カバン(caseHeld)」の代わりに持たせるもの。{ ポーズ名: 持ち物の名前 }
 //   持ち物の絵は sprites.js の drawFx(panHeld = フライパン / plushHeld = ぬいぐるみ / coinHeld = コイン)
 Game.Data.Looks.koshika_v.held = { briefcase: 'panHeld' };        // KOSHIKA:FRYING PAN(キッチンカーの調理器具)

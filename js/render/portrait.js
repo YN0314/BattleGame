@@ -5,18 +5,25 @@
 
   const images = new Map();
 
+  function load(src) {
+    return new Promise(function (resolve) {
+      const image = new Image();
+      image.onload = function () { images.set(src, image); resolve(); };
+      image.onerror = function () { resolve(); };
+      image.src = src;
+    });
+  }
+
+  // 起動で待つのは lazy でない絵(NAKAGAWA)だけ。lazy:true の絵は、それが読み終わってから裏で読み込む(読み込めるまでは、対戦中の絵を切り出して描く)
   function preload() {
-    const sources = new Set(Object.values(Game.Data.Looks).flatMap(function (look) {
-      return look.portrait ? [look.portrait.image] : [];
-    }));
-    return Promise.all(Array.from(sources, function (src) {
-      return new Promise(function (resolve) {
-        const image = new Image();
-        image.onload = function () { images.set(src, image); resolve(); };
-        image.onerror = function () { resolve(); };
-        image.src = src;
-      });
-    }));
+    const eager = new Set(), lazy = new Set();
+    Object.values(Game.Data.Looks).forEach(function (look) {
+      const pt = look.portrait;
+      if (pt) (pt.lazy ? lazy : eager).add(pt.image);
+    });
+    return Promise.all(Array.from(eager, load)).then(function () {
+      lazy.forEach(function (src) { if (!eager.has(src)) load(src); });
+    });
   }
 
   function drawPortrait(ctx, look, part, x, y, w, h, flip) {
