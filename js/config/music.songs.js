@@ -406,4 +406,15 @@
       ]
     }
   });
+
+  // 音声ファイルだけで流すステージ曲(music.config.js の files)。ファイルが読み込めないときの代わりに、ふだんの対戦曲の楽譜を流す
+  Game.Config.music.songs.battleKabukicho = Game.Config.music.songs.battle1;
+  Game.Config.music.songs.battleKanda = Game.Config.music.songs.battle1;
+
+  // 音声ファイルのないステージ(PHOTO・NIGHT CITY・AKIHABARA・BRAVE ROOM)の対戦曲。ステージごとに別の曲になるよう、上の楽譜の曲に別名をつけて使う
+  //   (どれも、音声ファイルを使うステージとは別の曲。音声ファイルを足したら、music.config.js の files に同じ名前で書けば差し替わる)
+  Game.Config.music.songs.battlePhoto = Game.Config.music.songs.battleSeibu;         // PHOTO(池袋の写真)= SEIBU BREEZE(BPM126)
+  Game.Config.music.songs.battleNight = Game.Config.music.songs.battleKaraoke;       // NIGHT CITY = NEON DOWNTOWN(BPM148)
+  Game.Config.music.songs.battleAkihabara = Game.Config.music.songs.battleScramble;  // AKIHABARA = SCRAMBLE RUSH(BPM172)
+  Game.Config.music.songs.battleBraveRoom = Game.Config.music.songs.battleSmoking;   // BRAVE ROOM(オフィスの部屋)= SMOKING AREA(BPM104)
 })();

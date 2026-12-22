@@ -133,8 +133,13 @@
     // どの場面でどの曲を流すか(曲そのものは songs / js/config/music.songs.js)
     scenes: { title: 'title', select: 'select' },
     stageSongs: {                // ステージごとの対戦曲(display.config.js の stage.list のキー)。ないステージは default
-      default: 'battle1', street: 'battle1', photo: 'battle1', night: 'battle1',
-      tokyo: 'battleTokyo', karaoke: 'battleKaraoke', scramble: 'battleScramble', smoking: 'battleSmoking', seibu: 'battleSeibu'
+      //   ステージごとに別の曲にする(重複させない)。同じ曲のステージがあると、起動時にコンソールへ警告が出る(Music.stageDuplicates)
+      //   音声ファイルの曲は 8 つ(street・tokyo・karaoke・scramble・smoking・seibu・kabukicho・kanda)。
+      //   photo・night・akihabara・braveroom は、音声ファイルがまだないので、楽譜の曲(music.songs.js の最後で別名をつけたもの)を流す。音声ファイルを足したら、files に同じ名前で書けば差し替わる
+      default: 'battle1', street: 'battle1',
+      photo: 'battlePhoto', night: 'battleNight', akihabara: 'battleAkihabara', braveroom: 'battleBraveRoom',
+      tokyo: 'battleTokyo', karaoke: 'battleKaraoke', scramble: 'battleScramble', smoking: 'battleSmoking', seibu: 'battleSeibu',
+      kabukicho: 'battleKabukicho', kanda: 'battleKanda'      // 音声ファイルだけの曲(楽譜はない。読み込めないときは battle1 の楽譜を流す。music.songs.js の最後)
     },
     jingles: { versus: 'versus', win: 'win', lose: 'lose', draw: 'draw' },   // 1回だけ流す短い曲
 
@@ -150,8 +155,11 @@
       battleKaraoke:  { src: 'assets/bgm/BARRAGE_OF_FISTS.mp3',    gain: 0.69 },
       battleScramble: { src: 'assets/bgm/Fighting_spirits.mp3',    gain: 0.75 },
       battleSmoking:  { src: 'assets/bgm/タイマン_Duel.mp3',       gain: 0.63 },
-      battleSeibu:    { src: 'assets/bgm/FIGHTING_STANCE.mp3',     gain: 0.74 }
-      // versus / win / lose / draw(短い曲)は、ファイルがないので楽譜の曲のまま
+      battleSeibu:    { src: 'assets/bgm/FIGHTING_STANCE.mp3',     gain: 0.74 },
+      battleKabukicho:{ src: 'assets/bgm/Crescendo_Jitter.mp3',    gain: 0.32 },   // KABUKICHO(6:35。-3.6 LUFS とかなり大きいので、倍率を小さくした)
+      battleKanda:    { src: 'assets/bgm/Certain_Victory.mp3',     gain: 0.68 },   // KANDA MYOJIN(5:33)
+      win:            { src: 'assets/bgm/ゲームクリアー！.mp3',    gain: 0.97 }    // 勝ち(1回だけ流れて止まる。1:30)
+      // versus / lose / draw(短い曲)は、ファイルがないので楽譜の曲のまま
     },
 
     songs: {

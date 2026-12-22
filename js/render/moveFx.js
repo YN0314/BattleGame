@@ -8,6 +8,7 @@
   const ghosts = [[], []];   // キャラごとの残像(古い順)
   const memo = [{}, {}];     // キャラごとの前回の状態(出す瞬間・着地の検出用)
   const MAXP = 400;
+  let flashes = [];          // 画面全体の閃光(実時間で薄くなる。ヒットストップ中も止まらない)
 
   function res() { return Math.max(1, Math.round(Game.Config.display.pixelScale || 1)); }
   function pick(v) { return Array.isArray(v) ? v[Math.floor(Math.random() * v.length)] : v; }
@@ -21,11 +22,27 @@
     parts = [];
     ghosts[0].length = 0; ghosts[1].length = 0;
     memo[0] = {}; memo[1] = {};
+    flashes = [];
+  }
+
+  // 画面全体の閃光:{ color, ms, alpha }。実時間(ms)で薄くなるので、叩きつけのヒットストップ中も白いままにならない
+  function flash(spec) {
+    if (!spec) return;
+    flashes.push({ color: spec.color || '#ffffff', ms: spec.ms || 150, alpha: spec.alpha === undefined ? 0.7 : spec.alpha, t0: performance.now() });
+    if (flashes.length > 3) flashes.shift();
   }
 
   // 出す場所(足元・体・頭・背中・先端など)。先端 = 攻撃判定の前の端
-  function anchor(f, at) {
+  //   投げ技用:'victim'(つかんでいる相手の体。持ち上げに合わせて上がる) 'vground'(相手の足元の地面) 'pair'(2人の真ん中)。つかめていないときは null(出さない)
+  function anchor(f, at, opp) {
     const D = Game.Config.display, cs = f.char.scale || 1;
+    if (at === 'victim' || at === 'vground' || at === 'pair') {
+      if (!opp || !f.grabbed || opp.state !== 'thrown') return null;
+      const vs = opp.char.scale || 1;
+      if (at === 'vground') return { x: opp.x, y: D.floorY };
+      if (at === 'victim') return { x: opp.x, y: opp.y - 26 * vs };
+      return { x: (f.x + opp.x) / 2, y: Math.min(f.y - 26 * cs, opp.y - 26 * vs) + 2 };
+    }
     switch (at) {
       case 'ground': return { x: f.x, y: D.floorY };
       case 'body': return { x: f.x, y: f.y - 26 * cs };
@@ -49,6 +66,7 @@
     if (!specs) return;
     specs.forEach(function (sp) {
       const o = typeof origin === 'function' ? origin(sp.at || defAt || 'body') : origin;
+      if (!o) return;
       const n = Math.round(range(sp.n, 1));
       for (let i = 0; i < n; i++) {
         if (parts.length >= MAXP) return;
@@ -64,7 +82,7 @@
           size: range(sp.size, 2), grow: sp.grow || 0,
           color: pick(sp.color || '#ffffff'), color2: sp.color2 || '#1a1a1a',
           text: pick(sp.text || ''), dir: facing, fade: sp.fade !== false,
-          wob: sp.wob || 0, ph: Math.random() * 6.28, up: sp.up
+          wob: sp.wob || 0, ph: Math.random() * 6.28, up: sp.up, wd: sp.wd || 1
         });
       }
     });
@@ -89,10 +107,11 @@
     if (!cfg) return;
     fighters.forEach(function (f, idx) {
       const mm = memo[idx];
-      const doing = (f.state === 'special' || f.state === 'attack') && f.move;
+      const doing = (f.state === 'special' || f.state === 'attack' || f.state === 'throwing') && f.move;   // throwing = 投げの必殺技
       const rec = doing ? recipeOf(f) : null;
       const af = f.attackFrame;
-      const where = function (at) { return anchor(f, at); };
+      const opp = fighters[1 - idx];
+      const where = function (at) { return anchor(f, at, opp); };
       // 着地:技で跳んでいた体が地面に戻った(昇りの蹴り・急降下の着地)
       if (mm.rec && mm.air && f.onGround && !doing) emit(where, f.facing, mm.rec.land, 'ground');
       mm.air = !f.onGround;
@@ -104,6 +123,8 @@
           const tr = rec.trail;
           if (tr && af >= (tr.from !== undefined ? tr.from : m.startup) && af <= (tr.to !== undefined ? tr.to : 999) && af % (tr.every || 2) === 0) emit(where, f.facing, tr.emit, 'body');
           if (rec.at && rec.at[af]) emit(where, f.facing, rec.at[af], 'body');       // 決まったフレームに出すもの(連続蹴りの 1 発ごとなど)
+          if (rec.flashAt && rec.flashAt[af]) flash(rec.flashAt[af]);                 // 決まったフレームの画面の閃光
+          if (rec.shakeAt && rec.shakeAt[af]) Game.Render.Effects.shake(rec.shakeAt[af][0], rec.shakeAt[af][1]);   // 決まったフレームの画面揺れ
           // 残像
           if (rec.ghost && af >= m.startup && af % (rec.ghostEvery || 2) === 0) {
             ghosts[idx].push({ x: f.x, y: f.y, facing: f.facing, pose: f.pose(), anim: f.motionAnim(), cs: f.char.scale || 1, sprite: f.char.sprite, palette: f.palette });
@@ -124,7 +145,20 @@
     const fx = h.move && h.move.fx;
     if (!cfg || !fx || !cfg[fx]) return;
     const rec = cfg[fx];
-    emit({ x: h.point.x, y: h.point.y }, h.attacker ? h.attacker.facing : 1, h.blocked ? rec.guard : rec.hit);
+    const D = Game.Config.display, d = h.defender, dcs = (d && d.char && d.char.scale) || 1;
+    const origin = function (at) {             // at: 'ground'(相手の足元の地面) 'victim'(相手の体)。ほかは当たった位置
+      if (d && at === 'ground') return { x: d.x, y: D.floorY };
+      if (d && at === 'victim') return { x: d.x, y: d.y - 26 * dcs };
+      return { x: h.point.x, y: h.point.y };
+    };
+    emit(origin, h.attacker ? h.attacker.facing : 1, h.blocked ? rec.guard : rec.hit);
+    if (!h.blocked && rec.flash) flash(rec.flash);
+  }
+
+  // 当たったときの画面揺れ [大きさ, フレーム数]。演出に shake があれば、それを使う(battle.js が読む)
+  function shakeOf(move) {
+    const cfg = Game.Config.moveFx, fx = move && move.fx;
+    return cfg && fx && cfg[fx] && cfg[fx].shake || null;
   }
 
   // ---- 描画 ----
@@ -167,6 +201,32 @@
       poly(ctx, [[p.x + ux * L, p.y + uy * L], [p.x - uy * W, p.y + ux * W], [p.x - ux * L * 0.6, p.y - uy * L * 0.6], [p.x + uy * W, p.y - ux * W]], p.color2);
       poly(ctx, [[p.x + ux * (L - 0.7), p.y + uy * (L - 0.7)], [p.x - uy * (W - 0.4), p.y + ux * (W - 0.4)], [p.x - ux * (L * 0.6 - 0.5), p.y - uy * (L * 0.6 - 0.5)], [p.x + uy * (W - 0.4), p.y - ux * (W - 0.4)]], p.color);
     },
+    // 進む向きに伸びる線(集中線・放射状の衝撃・立ちのぼる筋・光の柱)。長さは size × 2.4、太さは wd
+    streak: function (ctx, p) {
+      const m = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / m, uy = p.vy / m, L = p.size * 2.4, n = Math.max(2, Math.ceil(L * res()));
+      for (let i = 0; i < n; i++) { const t = i / n; rect(ctx, p.x - ux * L * t - (p.wd - 1) / 2, p.y - uy * L * t - (p.wd - 1) / 2, p.wd, p.wd, i < 2 ? p.color2 === '#1a1a1a' ? p.color : p.color2 : p.color); }
+    },
+    // ハート:2 つの丸と、下向きの三角
+    heart: function (ctx, p) {
+      const s = p.size, o = 0.7;
+      disc(ctx, p.x - s * 0.5, p.y - s * 0.3, s * 0.55 + o, s * 0.55 + o, p.color2); disc(ctx, p.x + s * 0.5, p.y - s * 0.3, s * 0.55 + o, s * 0.55 + o, p.color2);
+      poly(ctx, [[p.x - s * 1.05 - o, p.y - s * 0.15], [p.x + s * 1.05 + o, p.y - s * 0.15], [p.x, p.y + s * 1.05 + o]], p.color2);
+      disc(ctx, p.x - s * 0.5, p.y - s * 0.3, s * 0.55, s * 0.55, p.color); disc(ctx, p.x + s * 0.5, p.y - s * 0.3, s * 0.55, s * 0.55, p.color);
+      poly(ctx, [[p.x - s * 1.0, p.y - s * 0.1], [p.x + s * 1.0, p.y - s * 0.1], [p.x, p.y + s * 0.98]], p.color);
+      rect(ctx, p.x - s * 0.85, p.y - s * 0.75, Math.max(1, s * 0.3), Math.max(1, s * 0.3), '#ffffff');
+    },
+    // 印(魔法陣):地面に張りつく二重の輪と、十字の目盛り。中を薄く塗る
+    seal: function (ctx, p) {
+      const r = p.size, a0 = ctx.globalAlpha;
+      ctx.globalAlpha = a0 * 0.28; disc(ctx, p.x, p.y, r, r * 0.62, p.color); ctx.globalAlpha = a0;
+      ring(ctx, p.x, p.y, r + 0.8, p.color2, 2.2);
+      ring(ctx, p.x, p.y, r, p.color, 1.4);
+      ring(ctx, p.x, p.y, r * 0.62, p.color, 1);
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI / 2 + p.age * 0.06;
+        rect(ctx, p.x + Math.cos(a) * r * 0.8 - 0.7, p.y + Math.sin(a) * r * 0.8 * 0.62 - 0.7, 1.4, 1.4, '#ffffff');
+      }
+    },
     // 4 方向の星(きらめき)
     spark: function (ctx, p) { const r = p.size; rect(ctx, p.x - r, p.y - 0.5, r * 2, 1, p.color); rect(ctx, p.x - 0.5, p.y - r, 1, r * 2, p.color); rect(ctx, p.x - r * 0.5, p.y - r * 0.5, r, r, p.color2 === '#1a1a1a' ? p.color : p.color2); },
     text: function (ctx, p) { const k = Math.max(1, Math.round(p.size)); Game.Render.Font.draw(ctx, p.text, snap(p.x), snap(p.y - 2.5 * k), k, p.color, 'center', p.color2); },
@@ -200,7 +260,7 @@
       disc(ctx, p.x, p.y, r, r * 0.8, p.color);
       disc(ctx, p.x - r * 0.45, p.y + r * 0.12, r * 0.62, r * 0.5, p.color);
     },
-    // 紙(ピンクの解雇通知):ひらひら揺れる
+    // 紙(ピンクの辞令):ひらひら揺れる
     slip: function (ctx, p) {
       const w = 6 * (0.45 + Math.abs(Math.cos(p.age * 0.35 + p.ph)) * 0.55), h = 8;
       rect(ctx, p.x - w / 2 - 0.6, p.y - h / 2 - 0.6, w + 1.2, h + 1.2, p.color2);
@@ -241,10 +301,22 @@
       fn(ctx, q);
     });
     ctx.globalAlpha = 1;
+    // 画面全体の閃光(揺れの余白も含めて塗る)
+    if (flashes.length) {
+      const now = performance.now(), D = Game.Config.display;
+      flashes = flashes.filter(function (fl) { return now - fl.t0 < fl.ms; });
+      flashes.forEach(function (fl) {
+        const k = (now - fl.t0) / fl.ms;
+        ctx.globalAlpha = Math.max(0, fl.alpha * (1 - k) * (1 - k));
+        ctx.fillStyle = fl.color;
+        ctx.fillRect(-16, -16, D.width + 32, D.height + 32);
+      });
+      ctx.globalAlpha = 1;
+    }
   }
 
   Game.Render.MoveFx = {
-    reset: reset, update: update, hit: hit, draw: draw,
+    reset: reset, update: update, hit: hit, draw: draw, shakeOf: shakeOf, flash: flash,
     ghostsOf: function (i) { return ghosts[i] || []; },
     count: function () { return parts.length; }
   };

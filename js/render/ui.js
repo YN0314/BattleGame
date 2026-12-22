@@ -403,8 +403,10 @@
   // ロゴ:押し出し(影を重ねる)+ 光の帯が横切る
   function logo(ctx, text, cx, y, scale, face, edge, deep, t, phase) {
     const Font = Game.Render.Font;
-    for (let k = 4; k >= 1; k--) Font.draw(ctx, text, cx, y + k, scale, deep, 'center', null);        // 厚み
-    Font.draw(ctx, text, cx, y, scale, face, 'center', edge);
+    const fam = 'BraveLogo';                                                                          // ロゴ用のフォント(なめらかな文字のとき)
+    const deepEdge = ((Game.Config.display.font || {}).style === 'pixel') ? null : edge;            // なめらかな文字では、厚みにも縁取りを付ける
+    for (let k = 4; k >= 1; k--) Font.draw(ctx, text, cx, y + k, scale, deep, 'center', deepEdge, fam);  // 厚み
+    Font.draw(ctx, text, cx, y, scale, face, 'center', edge, fam);
     // 光の帯(ロゴの上だけ明るくする)
     const w = Font.measure(text, scale), left = cx - w / 2;
     const sx = left - 30 + ((t * 2 + phase) % (w + 120));
@@ -412,7 +414,7 @@
     ctx.beginPath();
     ctx.moveTo(sx, y - 4); ctx.lineTo(sx + 12, y - 4); ctx.lineTo(sx - 6, y + scale * 5 + 6); ctx.lineTo(sx - 18, y + scale * 5 + 6);
     ctx.clip();
-    Font.draw(ctx, text, cx, y, scale, '#ffffff', 'center', null);
+    Font.draw(ctx, text, cx, y, scale, '#ffffff', 'center', null, fam);
     ctx.restore();
   }
 

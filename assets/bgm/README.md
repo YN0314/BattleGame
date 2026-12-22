@@ -8,15 +8,24 @@
 | --- | --- | --- | --- |
 | タイトル画面 | `title` | `Who_Is_the_Champion.mp3` | 0.64 |
 | キャラ選択画面 | `select` | `GEARS.mp3` | 0.69 |
-| 対戦:ふだん(STATION FRONT / PHOTO / NIGHT CITY / KABUKICHO / AKIHABARA / KANDA MYOJIN) | `battle1` | `強い者との戦い.mp3` | 0.51 |
+| 対戦:STATION FRONT | `battle1` | `強い者との戦い.mp3` | 0.51 |
+| 対戦:KABUKICHO | `battleKabukicho` | `Crescendo_Jitter.mp3` | 0.32 |
+| 対戦:KANDA MYOJIN | `battleKanda` | `Certain_Victory.mp3` | 0.68 |
 | 対戦:BRICK STATION(東京駅) | `battleTokyo` | `Metal_Talons.mp3` | 0.54 |
 | 対戦:DOWNTOWN | `battleKaraoke` | `BARRAGE_OF_FISTS.mp3` | 0.69 |
 | 対戦:SCRAMBLE CROSSING | `battleScramble` | `Fighting_spirits.mp3` | 0.75 |
 | 対戦:SMOKING AREA | `battleSmoking` | `タイマン_Duel.mp3` | 0.63 |
 | 対戦:SEIBU FRONT | `battleSeibu` | `FIGHTING_STANCE.mp3` | 0.74 |
-| VS 画面・勝ち・負け・引き分け | `versus` `win` `lose` `draw` | (ファイルなし。これまでの自作の短い曲) | - |
+| 対戦:PHOTO | `battlePhoto` | (ファイルなし。楽譜の曲 SEIBU BREEZE) | - |
+| 対戦:NIGHT CITY | `battleNight` | (ファイルなし。楽譜の曲 NEON DOWNTOWN) | - |
+| 対戦:AKIHABARA | `battleAkihabara` | (ファイルなし。楽譜の曲 SCRAMBLE RUSH) | - |
+| 対戦:BRAVE ROOM | `battleBraveRoom` | (ファイルなし。楽譜の曲 SMOKING AREA) | - |
+| 勝ち(1回だけ流れて止まる) | `win` | `ゲームクリアー！.mp3` | 0.97 |
+| VS 画面・負け・引き分け | `versus` `lose` `draw` | (ファイルなし。これまでの自作の短い曲) | - |
 
-「とりあえず」の割り当て。入れ替えたいときは、`files` の `src` を書き換えるだけ(再読み込みで反映)。
+「とりあえず」の割り当て。入れ替えたいときは、`files` の `src` を書き換えるだけ(再読み込みで反映)。ステージと曲の組み合わせを変えるときは、`stageSongs` の曲のキーを書き換える。
+**ステージごとに別の曲にしている(重複なし)**。音声ファイルの曲は 8 つなので、PHOTO・NIGHT CITY・AKIHABARA・BRAVE ROOM の 4 つは、ゲーム内蔵の楽譜の曲に別名をつけて流している(`music.songs.js` の最後)。音声ファイルを足したら、`files` に同じ曲のキー(`battlePhoto` など)で書くと差し替わる。ステージを足して曲を決め忘れ、同じ曲になるステージができると、起動時にコンソールへ `[BGM] 同じ曲を流すステージ: …` と出る(`Game.Core.Music.stageDuplicates()` でも調べられる)。
+`battleKabukicho`・`battleKanda` は音声ファイルだけの曲(楽譜はない)。ファイルが読み込めないときは、`battle1` の楽譜を流す(`js/config/music.songs.js` の最後)。
 
 ## 使い方
 

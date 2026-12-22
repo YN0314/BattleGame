@@ -9,11 +9,16 @@
 //   land       : 技の空中から着地したときに出す粒
 //   hit / guard: 当たった(ガードされた)位置に出す粒
 //   ghost      : 残像の数  ghostEvery : 残像を残す間隔(フレーム)
+//   flash      : 当たったときの画面全体の閃光 { color, ms(長さ), alpha(濃さ) }    flashAt : { フレーム: { color, ms, alpha } }
+//   shake      : 当たったときの画面揺れ [大きさ, フレーム数]                       shakeAt : { フレーム: [大きさ, フレーム数] }
+//   (投げの必殺技用:技のフレームは throw の attackFrame。at/trail に 'victim' 'vground' 'pair' を使える。hit の at は 'ground' 'victim')
 //
 // 粒 1 つの項目(表の { ... }):
 //   shape  : rect(四角) disc(丸) ring(広がる輪) line(横の線) shard(とがった欠片) spark(星) text(文字) arrow(矢印)
-//            candle(ローソク足) flame(炎) cloud(土ぼこり・煙) slip(解雇の紙) coin(金貨) clock(時計) crystal(氷の結晶)
-//   at     : 出す場所 'feet'(足元) 'ground'(地面) 'body'(体) 'head'(頭) 'back'(背中の後ろ) 'tip'(蹴りの先)  ※ hit / guard は当たった位置
+//            candle(ローソク足) flame(炎) cloud(土ぼこり・煙) slip(辞令の紙) coin(金貨) clock(時計) crystal(氷の結晶)
+//            streak(進む向きに伸びる細い線。集中線・放射) heart(ハート) seal(地面の魔法陣・印。grow で広がる)
+//   at     : 出す場所 'feet'(足元) 'ground'(地面) 'body'(体) 'head'(頭) 'back'(背中の後ろ) 'tip'(蹴りの先)
+//            投げの技では 'victim'(つかんでいる相手の体) 'vground'(相手の足元の地面) 'pair'(2人の真ん中)    ※ hit / guard は当たった位置('ground' と 'victim' も使える)
 //   n      : 数(or [最小, 最大])    ox : 前へのずれ    oy : 下へのずれ    spread / spreadY : ばらつき
 //   ang    : 出す向き(度)。0=前 90=上 180=後ろ(or [最小, 最大])    v : 初速(or 範囲)    g : 毎フレーム足す下向きの加速    drag : 速さの減衰(1=なし)
 //   life   : 見えている長さ(フレーム)    size : 大きさ    grow : 毎フレームの大きさの増え方
@@ -22,9 +27,103 @@
   'use strict';
 
   const DUST = ['#e8e4dc', '#cfc9bd', '#b7b0a2'];
+
+  // 投げの叩きつけの共通の衝撃(大きな星・2 重の輪・放射状の線・光の柱・土ぼこり)。色だけ技ごとに変える
+  function slamImpact(main, light) {
+    return [
+      { shape: 'disc', at: 'victim', oy: 6, n: 1, size: 8, grow: 0.9, life: 7, color: '#ffffff', color2: main },
+      { shape: 'ring', at: 'ground', n: 1, size: 6, grow: 3.8, life: 15, color: '#ffffff' },
+      { shape: 'ring', at: 'ground', n: 1, size: 3, grow: 2.8, life: 20, color: main },
+      { shape: 'streak', at: 'ground', n: 22, ang: [8, 172], v: [4, 10], drag: 0.9, size: 4.2, wd: 2, life: 13, color: ['#ffffff', light], color2: '#ffffff' },
+      { shape: 'streak', at: 'ground', n: 6, ang: [80, 100], v: [5, 9], spread: 10, size: 6, wd: 3, life: 10, color: [light, '#ffffff'], color2: '#ffffff' },
+      { shape: 'cloud', at: 'ground', n: 8, ang: [0, 180], v: [1.2, 2.8], drag: 0.9, size: [2.2, 4], life: 18, color: DUST }
+    ];
+  }
   const GREEN = '#3fd06a', RED = '#e8503f';
 
   Game.Config.moveFx = {
+    // ======================================================================================================
+    // 投げの必殺技(超必殺・投げ)の演出。つかむ → 持ち上げる(相手が回る) → 叩きつける、の 3 場面で出す。
+    //   フレームは技の attackFrame(moves.config.js の liftStart = 持ち上げ開始、hitFrame = 叩きつけ)
+    // ======================================================================================================
+
+    // ---- 今井(経営革新):決裁印の魔法陣。つかむ → 足元に印が浮かぶ → 紙吹雪の中で宙返り → 巨大な印が押される ----
+    restructure: {
+      at: {
+        1: [
+          { shape: 'ring', at: 'pair', n: 1, size: 3, grow: 2.4, life: 10, color: '#ff6a5a' },
+          { shape: 'spark', at: 'pair', n: 2, size: [4, 6], life: 10, color: '#ffffff', color2: '#ff5a4a' },
+          { shape: 'streak', at: 'pair', n: 12, ang: [0, 360], v: [2.6, 5], drag: 0.86, size: 3.4, wd: 2, life: 10, color: ['#ffffff', '#ffb0a4'] }
+        ],
+        8: [
+          { shape: 'seal', at: 'vground', n: 1, size: 10, grow: 0.7, life: 17, color: '#ff3a2a', color2: '#3a0808' },
+          { shape: 'ring', at: 'vground', n: 1, size: 4, grow: 2, life: 12, color: '#ffd0c8' }
+        ]
+      },
+      trail: { from: 8, to: 23, every: 2, emit: [
+        { shape: 'slip', at: 'victim', n: 2, ang: [40, 140], v: [1.2, 2.6], g: 0.03, drag: 0.97, spread: 8, life: 26, color: ['#ffffff', '#fff0f0'], color2: '#6a3a3a' },
+        { shape: 'streak', at: 'victim', n: 2, ang: 90, v: [3, 5], spread: 8, spreadY: 14, size: 3, life: 8, color: '#ff8a7a', color2: '#ffffff' }
+      ] },
+      hit: slamImpact('#ff5a4a', '#ffb0a4').concat([
+        { shape: 'seal', at: 'ground', n: 1, size: 12, grow: 1.5, life: 28, color: '#ff3a2a', color2: '#3a0808' },
+        { shape: 'slip', at: 'ground', n: 16, ang: [30, 150], v: [2, 5.6], g: 0.11, drag: 0.97, spread: 6, life: 38, color: ['#ffffff', '#fff0f0', '#ffc8d6'], color2: '#6a3a3a' },
+        { shape: 'text', at: 'victim', oy: -40, text: 'APPROVED', n: 1, ang: 90, v: 0.22, life: 38, size: 2, color: '#ff4a3a', color2: '#2a0606' }
+      ]),
+      flash: { color: '#ffe6e0', ms: 190, alpha: 0.78 },
+      shake: [5, 18]
+    },
+
+    // ---- 松崎(愛のムチ):ハグ → ハートが舞い上がる → 叩きつけで、ハートが弾ける ----
+    toughlove: {
+      at: {
+        1: [
+          { shape: 'ring', at: 'pair', n: 1, size: 3, grow: 2.2, life: 11, color: '#ff8fb8' },
+          { shape: 'heart', at: 'pair', n: 6, ang: [30, 150], v: [1.2, 2.4], drag: 0.94, g: -0.02, size: [2, 3.4], life: 26, color: ['#ff4f86', '#ff7aa8', '#ffa0c0'], color2: '#6a0f2f' },
+          { shape: 'streak', at: 'pair', n: 10, ang: [0, 360], v: [2.2, 4.6], drag: 0.86, size: 3.2, wd: 2, life: 10, color: ['#ffffff', '#ffc0d4'] }
+        ],
+        8: [{ shape: 'seal', at: 'vground', n: 1, size: 9, grow: 0.8, life: 16, color: '#ff5a90', color2: '#5a0a26' }]
+      },
+      trail: { from: 6, to: 21, every: 2, emit: [
+        { shape: 'heart', at: 'victim', n: 1, ang: [70, 110], v: [0.8, 1.7], drag: 0.98, g: -0.01, wob: 3, spread: 10, size: [2, 3.2], life: 28, color: ['#ff4f86', '#ff7aa8', '#ffffff'], color2: '#6a0f2f' },
+        { shape: 'spark', at: 'victim', n: 1, ang: [0, 360], v: 0.4, spread: 12, spreadY: 14, size: [1.6, 2.6], life: 10, color: '#ffffff', color2: '#ff8fb8' }
+      ] },
+      hit: slamImpact('#ff6a9a', '#ffb0cc').concat([
+        { shape: 'seal', at: 'ground', n: 1, size: 11, grow: 1.4, life: 26, color: '#ff5a90', color2: '#5a0a26' },
+        { shape: 'heart', at: 'victim', n: 12, ang: [20, 160], v: [2, 5], drag: 0.96, g: 0.07, size: [2.4, 4], life: 34, color: ['#ff4f86', '#ff7aa8', '#ffa0c0', '#ffffff'], color2: '#6a0f2f' },
+        { shape: 'text', at: 'victim', oy: -40, text: 'LOVE', n: 1, ang: 90, v: 0.22, life: 36, size: 2, color: '#ff5a90', color2: '#4a0820' }
+      ]),
+      flash: { color: '#ffe6f0', ms: 190, alpha: 0.74 },
+      shake: [4, 16]
+    },
+
+    // ---- 佐々木(デスマーチ):緑の文字と時計が渦を巻く → 叩きつけで ERROR ----
+    deathmarch: {
+      at: {
+        1: [
+          { shape: 'ring', at: 'pair', n: 1, size: 3, grow: 2.3, life: 10, color: '#7aff9a' },
+          { shape: 'rect', at: 'pair', n: 10, ang: [0, 360], v: [1, 3], drag: 0.88, spread: 10, size: [1, 2.6], life: 9, color: ['#3fd06a', '#e8503f', '#ffffff'], color2: '#0b3a1a' },
+          { shape: 'streak', at: 'pair', n: 12, ang: [0, 360], v: [2.6, 5], drag: 0.86, size: 3.4, wd: 2, life: 10, color: ['#ffffff', '#a8ffc0'] }
+        ],
+        8: [
+          { shape: 'seal', at: 'vground', n: 1, size: 10, grow: 0.7, life: 17, color: '#3fd06a', color2: '#062a12' },
+          { shape: 'clock', at: 'vground', n: 1, oy: -10, ang: 90, v: 0.6, size: 3.4, life: 16 }
+        ]
+      },
+      trail: { from: 4, to: 21, every: 2, emit: [
+        { shape: 'text', at: 'victim', n: 1, ang: [70, 110], v: [1.2, 2], spread: 12, spreadY: 10, size: 1, life: 18, text: ['0', '1', '0', '1', 'X'], color: '#3fd06a', color2: '#062a12' },
+        { shape: 'rect', at: 'victim', n: [1, 2], ang: [0, 360], v: [0.4, 1.4], drag: 0.9, spread: 14, spreadY: 16, size: [0.8, 2.2], life: 6, color: ['#3fd06a', '#e8503f', '#ffffff'], color2: '#0b3a1a' },
+        { shape: 'clock', at: 'victim', n: [0, 1], ang: [0, 360], v: [0.8, 1.6], drag: 0.96, spread: 8, size: [2.6, 3.4], life: 20 }
+      ] },
+      hit: slamImpact('#e8503f', '#a8ffc0').concat([
+        { shape: 'seal', at: 'ground', n: 1, size: 12, grow: 1.5, life: 28, color: '#3fd06a', color2: '#062a12' },
+        { shape: 'rect', at: 'victim', n: 16, ang: [0, 360], v: [1.2, 4.4], drag: 0.9, spread: 6, size: [1, 2.8], life: 14, color: ['#3fd06a', '#e8503f', '#ffffff'], color2: '#0b3a1a' },
+        { shape: 'clock', at: 'victim', n: 4, ang: [30, 150], v: [1.6, 3.6], g: 0.1, drag: 0.97, size: [2.8, 3.8], life: 32 },
+        { shape: 'text', at: 'victim', oy: -40, text: 'ERROR', n: 1, ang: 90, v: 0.22, life: 38, size: 2, color: '#ff5a4a', color2: '#2a0606' }
+      ]),
+      flash: { color: '#e0ffe8', ms: 190, alpha: 0.74 },
+      shake: [5, 18]
+    },
+
     // ---- 中川(コミット):連続で蹴る。差分(diff)の + と - が飛び散る ----
     commit: {
       start: [{ shape: 'cloud', at: 'feet', n: 2, ang: [150, 180], v: 0.8, drag: 0.9, size: [1.6, 2.6], life: 12, color: DUST }],
@@ -189,10 +288,10 @@
       guard: [{ shape: 'spark', n: 2, ang: [90, 180], v: [1, 2], drag: 0.9, size: 2, life: 8, color: '#d8c890', color2: '#7a5412' }]
     },
 
-    // ---- 今井(解雇):バク宙しながら蹴り上げる。解雇通知(ピンクの紙)がひらひら舞う ----
+    // ---- 今井(昇進):バク宙しながら蹴り上げる。辞令(ピンクの紙)がひらひら舞う ----
     kaiko: {
       start: [
-        { shape: 'text', at: 'head', oy: -6, text: 'FIRED', n: 1, ang: 90, v: 0.3, life: 28, size: 2, color: '#ff5a4a', color2: '#4a0b0b' },
+        { shape: 'text', at: 'head', oy: -6, text: 'UP!', n: 1, ang: 90, v: 0.3, life: 28, size: 2, color: '#ffd84a', color2: '#5a3a04' },
         { shape: 'cloud', at: 'feet', n: 3, ang: [100, 160], v: 1.1, drag: 0.9, size: [1.8, 2.8], life: 12, color: DUST }
       ],
       trail: { from: 5, to: 40, every: 2, emit: [

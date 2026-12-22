@@ -1,5 +1,5 @@
-// 3x5ドットの小さな文字。英大文字・数字・一部の記号のみ。
-// ブラウザのフォントに頼らず、ドット絵の画面にそのまま描けるようにするため。
+// 画面の文字。既定(display.font.style = 'smooth')は、埋め込みのフォント(render/fontData.js)で細かく描く。
+// 'pixel' にすると、もとの3x5ドットの文字(英大文字・数字・一部の記号のみ)で描く。どちらも文字の並ぶ幅・高さは同じ。
 // 日本語(ひらがな・カタカナ・漢字など、この表にない全角の文字)だけは、ブラウザの日本語フォントで描く(技の名前など)。
 (function () {
   'use strict';
@@ -121,10 +121,84 @@
     }
   }
 
-  // align: 'left' | 'center' | 'right'。outline を渡すと縁取りする
-  function draw(ctx, text, x, y, scale, color, align, outline) {
+  // ---- なめらかな文字(display.font.style が 'smooth' のとき。既定) ----
+  // 英数字は埋め込みのフォント(render/fontData.js)で、画面の細かさ(pixelScale 倍)のまま描く。
+  // 文字の並ぶ幅・高さは、3x5の文字のときと同じにする(1文字 = 幅 4*scale、大文字の高さ = 5*scale)。
+  // こうすると、画面のレイアウト(中央そろえ・枠の大きさ)を変えずに、文字だけ細かくできる。
+  function fontCfg() { return (Game.Config.display && Game.Config.display.font) || {}; }
+  function smooth() { return fontCfg().style !== 'pixel'; }
+  const CAP = { BraveUI: 0.70, BraveLogo: 0.72 };    // 大文字の高さ / フォントの大きさ(フォントごとの値)
+  const FALLBACK = '"Arial Black","Segoe UI Black","Segoe UI Symbol","Yu Gothic UI",sans-serif';
+
+  // 英数字の続き(run)と、日本語1文字ずつに分ける
+  function runs(text) {
+    const out = [];
+    let buf = '';
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (isWide(ch)) { if (buf) { out.push({ t: buf, jp: false }); buf = ''; } out.push({ t: ch, jp: true }); }
+      else buf += ch;
+    }
+    if (buf) out.push({ t: buf, jp: false });
+    return out;
+  }
+
+  // 英数字の続きを、決まった幅 box に収めて描く(幅が合わないときは、横だけ少し伸び縮みさせる。0.8〜1.15倍まで)
+  function drawRun(ctx, t, x, y, scale, box, fill, stroke, lw, family) {
+    const name = family || 'BraveUI';
+    const size = 5 * scale / (CAP[name] || 0.7);
+    ctx.font = size + 'px ' + name + ',' + FALLBACK;
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    const nat = ctx.measureText(t).width || 1;
+    const sx = Math.max(0.8, Math.min(1.15, box / nat));
+    const off = (box - nat * sx) / 2;                   // 収まりきらないぶんは、真ん中にそろえる
+    ctx.save();
+    ctx.translate(x + off, y + 5 * scale);
+    ctx.scale(sx, 1);
+    if (stroke) {
+      ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+      ctx.lineWidth = lw / sx;
+      ctx.strokeStyle = stroke;
+      ctx.strokeText(t, 0, 0);
+    }
+    if (fill) { ctx.fillStyle = fill; ctx.fillText(t, 0, 0); }
+    ctx.restore();
+  }
+
+  function drawSmooth(ctx, text, left, y, scale, color, outline, family) {
+    const R = Math.max(1, Math.round(Game.Config.display.pixelScale || 1));
+    const o = outline ? Math.max(0.5, scale * 0.4) : 0;         // 縁取りの太さ(3x5の文字のときと同じ)
+    const parts = runs(text);
+    // 1回目:縁取りだけ(となりの文字の中身に縁がかぶらないよう、先に全部の縁を描く)、2回目:中身
+    [true, false].forEach(function (pass) {
+      if (pass && !outline) return;
+      let ox = left;
+      parts.forEach(function (p) {
+        if (p.jp) {
+          ctx.save();
+          ctx.font = 'bold ' + jpEm(scale) + 'px ' + JP_FAMILY;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          if (pass) { ctx.lineJoin = 'round'; ctx.lineWidth = o * 2; ctx.strokeStyle = outline; ctx.strokeText(p.t, ox, y + 2.5 * scale); }
+          else { ctx.fillStyle = color; ctx.fillText(p.t, ox, y + 2.5 * scale); }
+          ctx.restore();
+          ox += advance(p.t, scale);
+          return;
+        }
+        let box = 0;
+        for (let i = 0; i < p.t.length; i++) box += advance(p.t[i], scale);
+        box -= scale;                                    // 最後の字間はひく
+        drawRun(ctx, p.t, ox, y, scale, box, pass ? null : color, pass ? outline : null, o * 2, family);
+        ox += box + scale;
+      });
+    });
+    void R;
+  }
+
+  // align: 'left' | 'center' | 'right'。outline を渡すと縁取りする。family で英数字のフォントを選べる('BraveLogo' = ロゴ用)
+  function draw(ctx, text, x, y, scale, color, align, outline, family) {
     const w = measure(text, scale);
     const left = align === 'center' ? Math.round((x - w / 2) * 4) / 4 : (align === 'right' ? x - w : x);
+    if (smooth()) { drawSmooth(ctx, text, left, y, scale, color, outline, family); return; }
     if (outline) {
       const R = Math.max(1, Math.round(Game.Config.display.pixelScale || 1));
       const o = Math.round(Math.max(0.5, scale * 0.4) * R) / R;     // 縁取りの太さ(細かい1マスの単位に丸める)

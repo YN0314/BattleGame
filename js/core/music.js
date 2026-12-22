@@ -469,6 +469,20 @@
   function scene(key) { const n = (Game.Config.music.scenes || {})[key]; if (n) play(n); }
   function stageSongName(id) { const m = Game.Config.music.stageSongs || {}; return m[id] || m.default; }
   function stage(id, o) { const n = stageSongName(id); if (n) play(n, o); }
+  // 同じ曲を流すステージ(重複)を調べる。音声ファイルは src、楽譜は曲の名前で見分ける。[[ステージ id, ...], ...](重複がなければ空)
+  function stageDuplicates() {
+    const C = Game.Config, ids = Object.keys((C.display.stage && C.display.stage.list) || {}), by = {}, out = [];
+    ids.forEach(function (id) {
+      const n = stageSongName(id), f = (C.music.files || {})[n], sc = (C.music.songs || {})[n];
+      const key = f ? 'file:' + f.src : 'score:' + (sc && sc.name || n);
+      (by[key] = by[key] || []).push(id);
+    });
+    Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push(by[k]); });
+    return out;
+  }
+  setTimeout(function () {                          // 全部の設定を読み込んだあとに 1 回、重複を警告する(ステージを足したときの気づき用)
+    try { const d = stageDuplicates(); if (d.length) console.warn('[BGM] 同じ曲を流すステージ: ' + d.map(function (g) { return g.join(' / '); }).join(' , ')); } catch (e) { /* 確認用なので、失敗しても何もしない */ }
+  }, 0);
   function fanfare(key, onEnd) { const n = (Game.Config.music.jingles || {})[key]; if (n) jingle(n, onEnd); }
   function onUnlock() { if (want && !cur && ready()) start(want.name, want.o); }
   function duck(v, sec) {
@@ -478,7 +492,7 @@
   }
 
   Game.Core.Music = { play: play, stop: stop, jingle: jingle, duck: duck, onUnlock: onUnlock,
-    scene: scene, stage: stage, fanfare: fanfare, stageSongName: stageSongName, warm: warm,
+    scene: scene, stage: stage, fanfare: fanfare, stageSongName: stageSongName, stageDuplicates: stageDuplicates, warm: warm,
     // 試聴・書き出し用(tools/sound_test.html、書き出しの確認)
     compile: compile, scheduleSong: scheduleSong, current: function () { return cur && cur.name; },
     source: function () { return cur ? (cur.file ? 'file' : 'score') : null; } };      // いま流れている曲が、音声ファイルか楽譜か(確認用)

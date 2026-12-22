@@ -38,6 +38,7 @@
       this.params = params || { mode: '2p' };
       if (this.params.stage) Game.Render.Renderer.setStage(this.params.stage);        // キャラ選択で決まったステージ
       Game.Core.Music.warm(Game.Core.Music.stageSongName(Game.Render.Renderer.stageId()));   // このステージの対戦曲が音声ファイルなら、先に読み込んでおく
+      Game.Core.Music.warm((Game.Config.music.jingles || {}).win);                             // 勝ちの曲が音声ファイルなら、これも先に読み込んでおく(勝ったときに遅れないように)
       this.wins = [0, 0];
       this.roundNo = 1;
       this.matchWinner = -1;
@@ -198,7 +199,9 @@
         } else {
           Battle.hitstop = Math.max(Battle.hitstop, h.move.hitstop);
           E.spawnHit(h.point.x, h.point.y, h.defender.health <= 0);
-          if (h.move.damage >= 15) E.shake(h.move.damage >= 25 ? 3 : 2, 10);   // 大技(叩きつけ・超必殺技)は画面を揺らす
+          const sk = Game.Render.MoveFx.shakeOf(h.move);                       // 演出(movefx.config.js)に shake があれば、それで揺らす
+          if (sk) E.shake(sk[0], sk[1]);
+          else if (h.move.damage >= 15) E.shake(h.move.damage >= 25 ? 3 : 2, 10);   // 大技(叩きつけ・超必殺技)は画面を揺らす
           Game.Core.Sound.play(h.defender.health <= 0 ? 'ko' : (h.move.damage >= 8 ? 'hitHeavy' : 'hitLight'));
         }
       });

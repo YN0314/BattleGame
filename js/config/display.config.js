@@ -6,6 +6,7 @@ Game.Config.display = {
 
   pixelScale: 4,           // 描画の細かさ(1=粗い、2=2倍、4=4倍)。キャラ・背景・文字・演出のすべてがこの細かさで描かれる。変更後はリロード
   characterScale: 1.5,     // 全キャラの大きさの倍率(1=そのまま、0.9=1割小さく)。足元を中心に、絵も当たり判定(体の寸法・喰らい判定・技の判定・投げの距離)も同じ倍率で拡大・縮小する。キャラごとの倍率(characters.config.js の scale)と掛け合わさる。変更後はリロード
+  font: { style: 'smooth' },   // 画面の文字。'smooth' = 埋め込みのフォントで細かく描く(英数字は Russo One、タイトルのロゴは Bungee。render/fontData.js)、'pixel' = もとの3x5ドットの文字
   maxScale: 2,             // 画面への拡大倍率の上限(キャンバスの1ドットを画面で何倍にするか。ウィンドウに合わせて自動で縮小される)
   // 全画面(js/core/fullscreen.js)。keys = 切り替えるキー(KeyboardEvent.code。ゲームの操作キーと重ならないものにする)、doubleClick = 画面のダブルクリックでも切り替える。
   //   全画面のあいだは、説明のパネルを隠して画面を窓いっぱいに広げる(倍率の上限 maxScale は効かない)。F11(ブラウザ自身の全画面)でも同じ表示になる
@@ -64,6 +65,7 @@ Game.Config.display = {
       kabukicho: { image: 'assets/stage_kabukicho.jpg', parallax: 0.5, name: 'KABUKICHO' },       // 歌舞伎町一番街のゲート(写真。2026-11-30 に追加)
       akihabara: { image: 'assets/stage_akihabara.jpg', parallax: 0.5, name: 'AKIHABARA' },       // 秋葉原の通り(写真。2026-11-30 に追加)
       kanda: { image: 'assets/stage_kanda_myojin.jpg', parallax: 0.5, name: 'KANDA MYOJIN' },     // 神田明神の境内(写真。2026-11-30 に追加)
+      braveroom: { image: 'assets/stage_braveroom_ai.jpg', parallax: 0.5, name: 'BRAVE ROOM' },     // オフィスの奥の部屋(Gemini で描き直した assets/BraveRoom.jpg を、tools/make_stage_photo.py で画面の大きさに合わせたもの。2026-12-21)
       photo: { image: 'assets/stage_ikebukuro.png', parallax: 0.5, name: 'PHOTO' },   // 写真をそのままドット絵にしたもの(参考)
       smoking: { builder: 'StageSmoking', name: 'SMOKING AREA' },                         // 喫煙所の囲い(photo/stages/ikebukuro_smoking.png の写真をもとにデフォルメして自動で描く)
       seibu: { builder: 'StageSeibu', name: 'SEIBU FRONT' },                              // 西武側の通り(photo/stages/seibu_front.png の写真をもとにデフォルメして自動で描く)

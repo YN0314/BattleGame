@@ -695,6 +695,10 @@
     //   anim.spinY = [回る回数, 開始フレーム, 終了フレーム]  縦の軸で回る(旋風脚)。横幅が縮んで反転する
     //   anim.pivot = 回る中心の足元からの高さ(省略時 26)
     motionAnim() {
+      if (this.state === 'thrown') {            // 投げられ中:つかんでいる側の技に victimAnim があれば、それに合わせて回す(持ち上げ中の宙返りなど。見た目だけ)
+        const g = this.grabber, gm = g && g.state === 'throwing' ? g.moveData : null;
+        return gm && gm.victimAnim ? Fighter.animAt({ anim: gm.victimAnim }, g.attackFrame) : null;
+      }
       if (this.state !== 'special' && this.state !== 'attack') return null;
       const m = this.moveData;
       return m && m.anim ? Fighter.animAt(m, this.attackFrame) : null;

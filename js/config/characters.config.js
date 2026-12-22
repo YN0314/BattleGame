@@ -15,7 +15,7 @@
 //     ↓↘→+P = 飛び道具 / ↓↘→+K = 前へ踏み出す長いリーチの攻撃 / →↓↘+P = パンチの対空 / →↓↘+K = キックの対空 / 超必殺(↓↘→↓↘→+P か ←↓→←↓→+P)
 //   specials は 超必殺 → 対空(→↓↘) → ↓↘→ の順に書く(↓↘→↓↘→ は ↓↘→ を、→↓↘ の入力は前歩きの ↓↘→ と重なるので、長いもの・対空を先に判定する)
 Game.Config.characters = {
-  order: ['nakagawa', 'imai', 'kira', 'koshika', 'matsuzaki', 'nakano', 'sasaki', 'takahashi_k', 'ishii_k'],     // 選択画面に並べる順(HERO・TAKAHASHI・ISHII は 2026-12-01 に外した。takahashi_k / ishii_k に統合)
+  order: ['imai', 'takahashi_k', 'koshika', 'matsuzaki', 'ishii_k', 'nakano', 'sasaki', 'kira', 'nakagawa'],     // 選択画面に並べる順(2026-12-22 に並べ替え。HERO・TAKAHASHI・ISHII は 2026-12-01 に外した。takahashi_k / ishii_k に統合)
 
   // 写真(ワイシャツ・ネクタイ・スラックス・眼鏡)をもとにしたキャラ。真面目で技術好き。コマンド入力(command)
   //   BRIEFCASE カバン投げ(↓↘→+P)・COMMIT(↓↘→+K。踏み込み)・REFACTOR(→↓↘+P)・HEEL KICK(→↓↘+K)・超必殺 OVERTIME
@@ -40,8 +40,8 @@ Game.Config.characters = {
   },
 
   // 写真から:今井。社長・淡泊・誤記に強い経営者
-  //   STAMP 決裁印(↓↘→+P)・TOP DOWN トップダウン(↓↘→+K。急降下蹴り)・DECISION 経営判断(→↓↘+P)・解雇(→↓↘+K。バク宙)・
-  //   超必殺 TAKEOVER(飛び道具)と RESTRUCTURE(←↙↓↘→を2回+P の投げ)。(2026-12-07:RED PEN(ため)と FIRED(投げ)を外した)
+  //   STAMP 決裁印(↓↘→+P)・TOP DOWN トップダウン(↓↘→+K。急降下蹴り)・DECISION 経営判断(→↓↘+P)・昇進(→↓↘+K。バク宙。旧:解雇)・
+  //   超必殺 TAKEOVER 大型提携(飛び道具。旧:敵対的買収)と RESTRUCTURE 経営革新(←↙↓↘→を2回+P の投げ。旧:リストラ)。(2026-12-07:RED PEN(ため)と FIRED(投げ)を外した)
   imai: {
     name: 'IMAI',
     stage: 'street', tag: 'PHOTO',
@@ -55,7 +55,7 @@ Game.Config.characters = {
     },
     specials: ['restructure', 'takeover', 'uppercut', 'kaiko', 'stamp', 'topdown'],   // ←↓→←↓→ は ↓→↓→ を含むので、投げの超必殺(restructure)を飛び道具の超必殺(takeover)より先に判定する
     overrides: {
-      uppercut: { label: '決断', damage: 14 }                                  // →↓↘+K は 解雇(kaiko。バク宙)、↓↘→+K は トップダウン(topdown。急降下蹴り)
+      uppercut: { label: '決断', damage: 14 }                                  // →↓↘+K は 昇進(kaiko。バク宙)、↓↘→+K は トップダウン(topdown。急降下蹴り)
     }
   },
 

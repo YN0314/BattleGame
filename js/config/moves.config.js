@@ -335,20 +335,20 @@ Game.Config.moves = {
       blockstun: 10, blockKnockback: 1.6, level: 'mid'
     }
   },
-  // 解雇:←↙↓↘→+パンチ(コマンド投げ)。淡々と告げる(IMAI は slam の絵がないので throw の絵を使う)
+  // 抜擢(旧:解雇。使っていない技):←↙↓↘→+パンチ(コマンド投げ)。淡々と告げる(IMAI は slam の絵がないので throw の絵を使う)
   fired: {
-    label: 'クビ',
+    label: '抜擢',
     throw: true, command: 'slam', pose: 'throw',
     needClose: 66, range: 48, grabDist: 24,
     liftStart: 6, lift: 22, hitFrame: 16, frames: 48, whiffFrames: 30,
     damage: 20, hitstun: 24, knockback: 1.4, hitstop: 12, knockdown: true,
     blockstun: 0, blockKnockback: 0, level: 'throw'
   },
-  // 企業買収(超必殺・飛び道具):↓↘→↓↘→+パンチ。巨大な決裁印が、小さな印を従えて進む
+  // 大型提携(旧:敵対的買収。超必殺・飛び道具):↓↘→↓↘→+パンチ。巨大な決裁印が、小さな印を従えて進む
   takeover: {
-    label: '敵対的買収',
+    label: '大型提携',
     special: true, command: 'superfireball', pose: 'fireball',
-    cost: 100, noMeter: true, title: '敵対的買収', chip: 0.2,
+    cost: 100, noMeter: true, title: '大型提携', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
       look: 'stamp', speed: 3.4, offsetX: 24, offsetY: -34, w: 46, h: 36, big: true,
@@ -356,11 +356,12 @@ Game.Config.moves = {
       blockstun: 22, blockKnockback: 3.4, level: 'mid', chip: 0.2, noMeter: true
     }
   },
-  // 組織再編(超必殺・投げ):←↙↓↘→を2回+パンチ。つかんだら離さない
+  // 経営革新(旧:リストラ。超必殺・投げ):←↙↓↘→を2回+パンチ。つかんだら離さない
   restructure: {
-    label: 'リストラ',
+    label: '経営革新',
     throw: true, command: 'superthrow', buttons: ['punch', 'kick'], pose: 'throw',
-    cost: 100, noMeter: true, title: 'リストラ',
+    cost: 100, noMeter: true, title: '経営革新',
+    fx: 'restructure', victimAnim: { rot: [0, -360, 8, 23] },          // 演出(movefx.config.js)。持ち上げ中、相手は宙返りする
     needClose: 70, range: 50, grabDist: 24,
     liftStart: 8, lift: 30, hitFrame: 24, frames: 64, whiffFrames: 34,
     damage: 40, hitstun: 30, knockback: 2.0, hitstop: 16, knockdown: true,
@@ -475,6 +476,7 @@ Game.Config.moves = {
     label: '愛のムチ',
     throw: true, command: 'superthrow', buttons: ['punch', 'kick'], pose: 'slam',
     cost: 100, noMeter: true, title: '愛のムチ',
+    fx: 'toughlove', victimAnim: { spinY: [2, 8, 21] },                // 持ち上げ中、相手はくるくる回る(縦の軸)
     needClose: 70, range: 52, grabDist: 24,      // 松崎は scale 0.9 で、掴める距離(range×大きさ)が 67.5 だと発動距離 70 に届かず空振りしていたので、70.2 になるよう 52 に
     liftStart: 8, lift: 30, hitFrame: 22, frames: 62, whiffFrames: 34, poseAt: [0, 8, 22, 34],
     damage: 40, hitstun: 30, knockback: 1.6, hitstop: 16, knockdown: true,
@@ -578,6 +580,7 @@ Game.Config.moves = {
     label: 'デスマーチ',
     throw: true, command: 'superthrow', buttons: ['punch', 'kick'], pose: 'slam',
     cost: 100, noMeter: true, title: 'デスマーチ',
+    fx: 'deathmarch', victimAnim: { rot: [0, 720, 8, 21] },            // 持ち上げ中、相手は高速で 2 回転する
     needClose: 70, range: 50, grabDist: 24,
     liftStart: 8, lift: 28, hitFrame: 22, frames: 62, whiffFrames: 34, poseAt: [0, 8, 22, 34],
     damage: 42, hitstun: 30, knockback: 1.4, hitstop: 16, knockdown: true,
@@ -768,9 +771,9 @@ Game.Config.moves = {
     blockstun: 16, blockKnockback: 2.2, knockdown: true,
     hitbox: { x: 0, y: -58, w: 30, h: 44 }, level: 'mid'
   },
-  // 今井「解雇」:バク宙しながら蹴り上げる。解雇通知(ピンクの紙)が舞う
+  // 今井「昇進」(旧:解雇):バク宙しながら蹴り上げる。辞令(ピンクの紙)が舞う
   kaiko: {
-    label: '解雇',
+    label: '昇進',
     cancel: 'super',
     special: true, command: 'uppercut', button: 'kick', fx: 'kaiko',
     pose: 'flashkick',
