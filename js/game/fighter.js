@@ -16,7 +16,7 @@
       this.vx = 0;
       this.vy = 0;
       this.facing = opts.facing;              // 1:右向き / -1:左向き
-      this.char = Game.Logic.Character.get(opts.character);   // キャラクター定義(技・体の数値)
+      this.char = Game.Logic.Character.get(opts.character, opts.ex);   // キャラクター定義(技・体の数値)。opts.ex = true で隠し版
       this.P = this.char.body;                // このキャラの体の数値
       this.palette = opts.palette;            // 0:1P色 / 1:2P色
       this.state = 'idle';

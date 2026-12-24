@@ -100,12 +100,13 @@ Game.Data.Looks.nakagawa_v = {
       n: '#7a2430', N: '#ecd2d4', x: '#2a2018', X: '#140e0a', xh: '#6a5444', f: '#6a4a3a' })
   ]
 };
-// 新デザインのシート。1P・2Pで共用し、画像が読み込めないときは nakagawa_v で補う。
+// 新デザインのシート。1P用・2P用(同じキャラ同士のときの色違い)の2枚を持ち、画像が読み込めないときは nakagawa_v で補う。
 Game.Data.Looks.nakagawa_design = {
   style: 'sheet', sheet: 'nakagawa_design_sheet', fallback: 'nakagawa_v', palettes: Game.Data.Looks.nakagawa_v.palettes,
   idleMotion: {},                         // 待機の呼吸の動きを足す(設定は display.config.js の anim.sheetIdle。描かれた4コマの待機は使わない)
   portrait: {
     image: 'assets/nakagawa_design_portrait_pixel.png',
+    image2p: 'assets/nakagawa_design_portrait_pixel_2p.png',   // 同じキャラ同士で戦うときの、2P側の色違い
     bust: [244, 0, 584, 720],
     face: [409, 4, 308, 445],
     head: [545, 130, 245]                 // サムネイル用の頭の位置 [中心x, 中心y, 髪の先〜あごの高さ](画像のドット)
@@ -146,10 +147,10 @@ Game.Data.Looks.imai_v = vecLook(
     vecBase({ s: '#dfb08a', S: '#b78760', sh: '#edcaa6', h: '#2c211c', hs: '#18100c', hh: '#4d3d33',
       g: '#8aa0d8', G: '#6a80bc', gh: '#a8bbea', w: '#8aa0d8', t: '#202228', T: '#101216', th: '#383a44', b: '#17171b',
       a: '#e2c04a', q: '#f4f4f6', x: '#17171d', X: '#0a0a0e', xh: '#4a4b58' }),
-    // 2P:白いワイシャツ
+    // 2P:金色のシャツ+ワイン色のスラックス(シートの2P色に合わせる)
     vecBase({ s: '#dcad88', S: '#b48560', sh: '#ebc6a2', h: '#2c211c', hs: '#18100c', hh: '#4d3d33',
-      g: '#f2f3f7', G: '#bcc2d2', gh: '#ffffff', w: '#f2f3f7', t: '#202228', T: '#101216', th: '#383a44', b: '#17171b',
-      a: '#e2c04a', q: '#f4f4f6', x: '#17171d', X: '#0a0a0e', xh: '#4a4b58' })
+      g: '#d6b13c', G: '#a8892a', gh: '#ecd06a', w: '#d6b13c', t: '#4a2230', T: '#2c101a', th: '#683448', b: '#17171b',
+      a: '#7a1f2c', q: '#f4f4f6', x: '#17171d', X: '#0a0a0e', xh: '#4a4b58' })
   ]);
 
 // imai_a:スーツ姿。1Pと2Pで同じシートを使い、画像が読み込めないときは imai_v で補う
@@ -166,9 +167,9 @@ Game.Data.Looks.ishii_v = vecLook(
     vecBase({ s: '#e9c3a3', S: '#c09878', sh: '#f4dcc2', h: '#5a5a54', hs: '#2b2b27', hh: '#7e7e76',
       g: '#6890d0', G: '#4a70b0', gh: '#86aae0', w: '#6890d0', pr: '#eef3fa', pr2: '#33569c', t: '#a3a483', T: '#7c7d60', th: '#bcbd9e', sk: '#3c3d43',
       x: '#3a3b42', X: '#222329', xh: '#6a6c78' }),
-    // 2P:紺のプリントのシャツ+ベージュのパンツ
+    // 2P:青い服(シートの2P色に合わせる)
     vecBase({ s: '#e5bf9f', S: '#bc9474', sh: '#f1d8be', h: '#5a5a54', hs: '#2b2b27', hh: '#7e7e76',
-      g: '#34497a', G: '#243660', gh: '#4e66a0', w: '#34497a', pr: '#d6dff0', pr2: '#8aa0d0', t: '#c8b890', T: '#a09068', th: '#dccfae', sk: '#2a2b32',
+      g: '#2f6fe0', G: '#1f4fb0', gh: '#5a90f0', w: '#2f6fe0', pr: '#e8f0ff', pr2: '#1f4fb0', t: '#2a5cc0', T: '#1c4090', th: '#4a7ad8', sk: '#2a2b32',
       x: '#e8e4da', X: '#b8b4a8', xh: '#ffffff' })
   ]);
 
@@ -185,9 +186,9 @@ Game.Data.Looks.kira_v = vecLook(
     vecBase({ s: '#e8bd9a', S: '#bf8f6c', sh: '#f4d6b8', h: '#1c1719', hs: '#0e0a0c', hh: '#4c4244', f: '#2c2c34',
       g: '#303b60', G: '#1f2848', gh: '#4a5b88', pr: '#3b4872', pr2: '#242d52', i: '#1b1b21', w: '#f2f2f6', t: '#272f4c', T: '#171c32', th: '#3c4a72',
       x: '#7b4a2a', X: '#4a2a16', xh: '#aa723e' }),
-    // 2P:グレーのジャケット+黒いニット+チャコールのスラックス
+    // 2P:緑のジャケット+黒いニット+緑のスラックス(シートの2P色に合わせる)
     vecBase({ s: '#e4b996', S: '#bb8b68', sh: '#f0d2b4', h: '#1c1719', hs: '#0e0a0c', hh: '#4c4244', f: '#2c2c34',
-      g: '#6c717e', G: '#4c515e', gh: '#8d93a2', pr: '#757a88', pr2: '#5f6471', i: '#1b1b21', w: '#f2f2f6', t: '#3a3c46', T: '#25262e', th: '#555866',
+      g: '#2f6b4c', G: '#1f4a34', gh: '#4d8d6a', pr: '#3a7556', pr2: '#245a40', i: '#1b1b21', w: '#f2f2f6', t: '#244a38', T: '#16301f', th: '#3a6a52',
       x: '#2a2018', X: '#140e0a', xh: '#6a5444' })
   ]);
 
@@ -202,9 +203,9 @@ Game.Data.Looks.koshika_v = vecLook(
     // 1P:オートミール色のグレーのニット
     vecBase({ s: '#f1d1b6', S: '#cba286', sh: '#fae6d2', h: '#4a3628', hs: '#2a1c14', hh: '#7d6048', H: '#e0c48a',
       g: '#b9aea2', G: '#8f857a', gh: '#d4cbbf', pr: '#c4baae', pr2: '#aea397', t: '#1c1c21', T: '#0e0e12', th: '#363640', x: '#16161b', X: '#08080b', xh: '#44444f' }),
-    // 2P:紺のニット
+    // 2P:水色のニット+紺のパンツ(シートの2P色に合わせる)
     vecBase({ s: '#efcfb4', S: '#c9a084', sh: '#f8e4d0', h: '#4a3628', hs: '#2a1c14', hh: '#7d6048', H: '#dcc084',
-      g: '#303b60', G: '#1f2848', gh: '#4a5b88', pr: '#37436a', pr2: '#27315a', t: '#1c1c21', T: '#0e0e12', th: '#363640', x: '#16161b', X: '#08080b', xh: '#44444f' })
+      g: '#6fa0d8', G: '#4f7fb8', gh: '#94bde8', pr: '#7aaae0', pr2: '#5d8cc6', t: '#1d2742', T: '#0f1630', th: '#364268', x: '#16161b', X: '#08080b', xh: '#44444f' })
   ]);
 
 Game.Data.Looks.koshika_sheet = { style: 'sheet', sheet: 'koshika_sheet', fallback: 'koshika_v', palettes: Game.Data.Looks.koshika_v.palettes };
@@ -217,9 +218,9 @@ Game.Data.Looks.matsuzaki_v = vecLook(
     // 1P:グレーのニット
     vecBase({ s: '#f0d0b6', S: '#c9a187', sh: '#f9e5d2', h: '#44332a', hs: '#261a12', hh: '#6e5646',
       g: '#8f9196', G: '#6c6e74', gh: '#aaacb2', pr: '#a2a4a9', pr2: '#76787e', t: '#1b1b20', T: '#0d0d11', th: '#34343c', x: '#17171c', X: '#09090c', xh: '#46464f' }),
-    // 2P:クリーム色の花柄のブラウス
+    // 2P:緑のニット(シートの2P色に合わせる)
     vecBase({ s: '#eecdb2', S: '#c69d84', sh: '#f7e2cf', h: '#44332a', hs: '#261a12', hh: '#6e5646',
-      g: '#efe9de', G: '#c9bfaf', gh: '#fbf6ec', pr: '#d9ae6a', pr2: '#5d6f60', t: '#1b1b20', T: '#0d0d11', th: '#34343c', x: '#17171c', X: '#09090c', xh: '#46464f' })
+      g: '#1f7a62', G: '#145a48', gh: '#3a9a80', pr: '#2a8a70', pr2: '#17624f', t: '#1b1b20', T: '#0d0d11', th: '#34343c', x: '#17171c', X: '#09090c', xh: '#46464f' })
   ]);
 
 // 1P・2Pで同じコート姿のシートを使い、画像やポーズがなければ matsuzaki_v で補う。
@@ -234,9 +235,9 @@ Game.Data.Looks.nakano_v = vecLook(
     vecBase({ s: '#e8bf9b', S: '#be9170', sh: '#f4d6ba', h: '#3b2c24', hs: '#221812', hh: '#5c483c', f: '#b0b6c2',
       g: '#eceef2', G: '#a9afbc', gh: '#fafbfd', w: '#eceef2', t: '#27345c', T: '#171f3e', th: '#3c4c80',
       x: '#dccfb8', X: '#aca290', xh: '#f2ebdc' }),
-    // 2P:水色のシャツ+チャコールのパンツ
+    // 2P:水色のシャツ+オリーブ色のパンツ(シートの2P色に合わせる)
     vecBase({ s: '#e4bb98', S: '#ba8d6c', sh: '#f1d2b6', h: '#3b2c24', hs: '#221812', hh: '#5c483c', f: '#b0b6c2',
-      g: '#b8cce8', G: '#7f97c0', gh: '#d6e2f6', w: '#b8cce8', t: '#3c3e48', T: '#262830', th: '#565968',
+      g: '#9fd2e0', G: '#6aa6bc', gh: '#c4e6f0', w: '#9fd2e0', t: '#5a6030', T: '#3a4020', th: '#7a8048',
       x: '#e8e8ea', X: '#b4b4ba', xh: '#ffffff' })
   ]);
 
@@ -252,9 +253,9 @@ Game.Data.Looks.sasaki_v = vecLook(
     vecBase({ s: '#e8bd98', S: '#bd8d68', sh: '#f4d5b8', h: '#1b1618', hs: '#0e0b0c', hh: '#3a3236',
       g: '#eee8da', G: '#c8bfac', gh: '#fbf7ef', w: '#c8ac84', t: '#1c1c22', T: '#0e0e12', th: '#34343c',
       x: '#e3b792', X: '#bd8c68', xh: '#f2cfb0' }),
-    // 2P:紺のフリース
+    // 2P:赤いフリース(シートの2P色に合わせる)
     vecBase({ s: '#e4b995', S: '#b98965', sh: '#f1d1b4', h: '#1b1618', hs: '#0e0b0c', hh: '#3a3236',
-      g: '#41507a', G: '#2c3858', gh: '#6376a6', w: '#cfd3de', t: '#1c1c22', T: '#0e0e12', th: '#34343c',
+      g: '#d83030', G: '#a41f1f', gh: '#f06060', w: '#e8b0a0', t: '#1c1c22', T: '#0e0e12', th: '#34343c',
       x: '#e0b490', X: '#ba8966', xh: '#efccae' })
   ]);
 
@@ -265,9 +266,13 @@ Game.Data.Looks.sasaki_white = { style: 'sheet', sheet: 'sasaki_sheet', fallback
 //   「頭の高さ245・頭の中心(301,130)」になるよう 584×720 に切り出してある(背景は透明)。lazy:true = 起動を待たせず、あとから読み込む
 (function () {
   const BUST = { bust: [0, 0, 584, 720], face: [165, 4, 308, 445], head: [301, 130, 245], lazy: true };
+  // 元の絵が「画面の左向き」のキャラ(faces: -1)。選択画面・VS 画面で、画面の中心を向くように、左右の置き方を決めるときに使う(render/portrait.js)。
+  //   それ以外(右向き・正面)は、1P側(左のパネル)はそのまま、2P側(右のパネル)は左右反転で、中心を向く(2026-12-24、設計書 11b.99)
+  const FACES_LEFT = { kira_sheet: 1, matsuzaki_coat: 1, nakano_striped: 1, takahashi_k: 1, ishii_k: 1 };
   [['imai_a', 'imai'], ['kira_sheet', 'kira'], ['koshika_sheet', 'koshika'], ['matsuzaki_coat', 'matsuzaki'], ['nakano_striped', 'nakano'],
    ['sasaki_white', 'sasaki'], ['takahashi_k', 'takahashi_k'], ['ishii_k', 'ishii_k']].forEach(function (pair) {
-    Game.Data.Looks[pair[0]].portrait = Object.assign({ image: 'assets/portrait_' + pair[1] + '.png' }, BUST);
+    Game.Data.Looks[pair[0]].portrait = Object.assign({ image: 'assets/portrait_' + pair[1] + '.png', image2p: 'assets/portrait_' + pair[1] + '_2p.png' }, BUST,
+      FACES_LEFT[pair[0]] ? { faces: -1 } : {});
   });
 })();
 

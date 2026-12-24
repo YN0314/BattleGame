@@ -1,5 +1,5 @@
 Game.Data.Sheets.nakano_striped_sheet = {
-  image: 'assets/nakano_striped_sheet.png',
+  image: ['assets/nakano_striped_sheet.png', 'assets/nakano_striped_sheet_2p.png'],
   artScale: 4,
   face: [-2, 178, 44],
   frames: {

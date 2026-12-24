@@ -63,9 +63,10 @@
       const F = Game.Logic.Fighter;
       const W = Game.Config.display.width;
       const prevMeter = this.fighters.map(function (fi) { return fi.meter; });   // ゲージはラウンドをまたいで持ち越す
+      const chars = this.params.chars || [], CH = Game.Logic.Character;      // 同じキャラ同士のときだけ、2P側は2P色
       this.fighters = [
-        new F({ index: 0, x: W * 0.32, facing: 1, palette: 0, character: (this.params.chars || [])[0] }),
-        new F({ index: 1, x: W * 0.68, facing: -1, palette: 1, character: (this.params.chars || [])[1] })
+        new F({ index: 0, x: W * 0.32, facing: 1, palette: CH.paletteFor(chars, 0), character: chars[0], ex: !!(this.params.ex || [])[0] }),
+        new F({ index: 1, x: W * 0.68, facing: -1, palette: CH.paletteFor(chars, 1), character: chars[1], ex: !!(this.params.ex || [])[1] })
       ];
       this.fighters.forEach(function (fi, i) { fi.meter = prevMeter[i] || 0; });
       this.flash = null;

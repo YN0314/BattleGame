@@ -1589,6 +1589,101 @@ pre code { padding:0; background:none; }
 <li>影響: 選択画面でカーソルが最初に乗るキャラ、キャラの指定がないときの既定(<code>order[0]</code>)が NAKAGAWA から IMAI に変わる。</li>
 <li>確認: クラウドの Chrome で選択画面を開き、並びとエラーなしを見た。変更前の控え: <code>Claude outputs/before_char_order/</code>。</li>
 </ul>
+<h3 id="11b92-cleanup-2026-12-23">11b.92 コードで使っていないファイルを整理した(2026-12-23)</h3>
+<ul>
+<li>要望: 「各ディレクトリを確認し、コードに利用していないファイルの整理を頼む」。</li>
+<li>調べ方: <code>index.html</code> が読み込む js(60本)と、js・<code>assets/*.data.js</code>・css に書かれたファイル名を突き合わせた(<code>'assets/portrait_' + 名前</code> のように組み立てる名前も確かめた)。js はすべて読み込まれている。assets の画像・音は、下の BraveRoom.jpg を除いてすべて使われている。<code>photo/</code>(元の写真)・<code>docs/</code>(資料・コンセプト画像)・<code>tools/</code>(制作用の道具)は、ゲームは読まないが制作の材料なので、そのまま残した。</li>
+<li>移したもの:</li>
+<li><code>assets/BraveRoom.jpg</code> → <code>docs/stage_by_gemini/BraveRoom.jpg</code>。ゲームが読むのは、これを画面の大きさに合わせた <code>assets/stage_braveroom_ai.jpg</code> だけ。ほかの Gemini の描き直し(カラオケ館・109)と同じ場所に置いた。<code>display.config.js</code> の説明も直した。</li>
+<li><code>js/render/stageTokyo.js</code>・<code>js/render/stageScramble.js</code>(手描きの東京駅・スクランブル交差点)。2026-11-30 に写真の背景に替えてから、読み込まれているだけで使われていなかった。<code>index.html</code> の読み込みを外し、<code>display.config.js</code> の『戻すとき』の説明を、git の履歴から戻す手順に直した。</li>
+<li><code>tools/make_stage_pixel.py</code>(11b.85・86 で BRAVE ROOM のドット絵を作った道具。その画像はもう使っていない)。</li>
+<li><code>Claude outputs</code> の、2026-12-14 より前の変更前の控え(<code>before_〜</code>・<code>backup_〜</code>)47 個(約 16MB)。新しい控え 21 個は残した。</li>
+<li>確認用のゲームのまとめファイル(<code>_tmp</code>)と、BRAVE ROOM の試作画像(<code>stage_braveroom</code>)。</li>
+<li>移した先: <code>Claude outputs/_to_delete/</code>(ゲームのファイルとコードは <code>unused_20261223/</code> の下に、元のフォルダ構成のまま)。消してはいない。git で管理しているもの(BraveRoom.jpg・stage の js 2本・make_stage_pixel.py)は、git の履歴からも戻せる。</li>
+<li>残したもの: <code>tools/photo_src/</code>(TAKAHASHI の顔と体のパーツの元の写真)。<code>tools/parts_takahashi.json</code> から使われ、<code>assets/parts_takahashi.data.js</code>(<code>takahashi_v</code> の絵。<code>takahashi_k</code> のシートにないポーズの代わり)の材料なので。</li>
+<li>確認: クラウドの Chrome でゲームを開き、ステージ一覧の自動で描くステージ(STATION FRONT・DOWNTOWN・SMOKING AREA・SEIBU FRONT)がすべてそろっていること、対戦で B キーで全ステージを切り替えてもエラーが出ないことを見た。</li>
+<li>変更前の控え: <code>Claude outputs/before_cleanup_20261223/</code>。</li>
+</ul>
+<h3 id="11b93-koshika-truck-2026-12-23">11b.93 KOSHIKA の超必殺『キッチンカー』の車を、写真のレトロなバンに描き直した(2026-12-23)</h3>
+<ul>
+<li>要望: 「この画像をもとに koshika のキッチンカーのイメージを作り直してほしい」。写真は、ミントグリーンの古いフランスのバン(丸みのある鼻先、横じまの波板のボディ、丸いヘッドライト、縦の格子、丸いミラー、クリーム色のホイール、屋根のキャリア)。</li>
+<li><code>js/render/renderer.js</code> の飛び道具の見た目 <code>LOOKS.truck</code> を描き直した(これまでは、白いバンに赤い縞のひさし)。横から見た形を多角形で描き、写真の特徴(鼻先へ下がるボンネット、斜めのフロントガラス、横の波板、腰の線、丸いヘッドライトと縦の格子、オレンジのウインカー、丸いミラー、屋根のキャリア、クリーム色のホイール)を入れた。キッチンカーらしく、横の窓を開けて緑とクリームの縞のひさしを出し、明るい店の中・カウンター・メニューの黒板を描いた。メーカーのロゴは描いていない。</li>
+<li>大きさ・当たり判定・速さ・威力は、これまでと同じ(<code>moves.config.js</code> の <code>foodtruck</code> は説明の文だけ直した)。向き(左右)に合わせて反転する。</li>
+<li>確認: クラウドの Chrome で、トレーニングで KOSHIKA を選び、技の実演(数字キーの 1)でキッチンカーを走らせて見た。エラーなし。</li>
+<li>変更前の控え: <code>Claude outputs/before_koshika_truck/</code>(<code>moves.config.js</code> は説明の1行だけなので、git の履歴から戻せる)。</li>
+</ul>
+<h3 id="11b94-koshika-truck-image">11b.94 KOSHIKA の『キッチンカー』を、もらった絵(軽トラックのキッチンカー)に差し替えた(2026-12-23 作成、2026-12-24 反映)</h3>
+<ul>
+<li>要望: 「このキッチンカーの画像に差し替えることは可能か」。もらった画像は、対戦画面にキッチンカーを合成した見本(1536×1024)。ミントグリーンの軽トラックに、波板の荷台・開いた木のひさし・明るい店の中・屋根のキャリア。</li>
+<li>絵の切り出し: 見本の画像から車の部分を切り抜き(GrabCut。タイヤ・屋根のキャリア・車の下の暗い部分は、色の暗さで足した)、背景を透明にして <code>assets/koshika_truck.png</code>(258×161。見本の画面と同じ細かさ = ゲームの 64.5×40 単位)にした。メーカーのマークは見えない。</li>
+<li><code>js/render/renderer.js</code>: 飛び道具の見た目 <code>LOOKS.truck</code> は、<code>projectile.image</code> があればその絵を描く(画像の読み込み <code>loadImage</code> を足した)。絵は右向きで、左へ走るときは反転する。タイヤが地面(<code>floorY</code>)に乗るように描き、後ろに排気の煙を出す。絵がまだ読み込めていないあいだは、11b.93 の手描きのバンで代わりに描く。</li>
+<li><code>js/config/moves.config.js</code> の <code>foodtruck.projectile</code>: <code>image: 'assets/koshika_truck.png'</code>・<code>imageH: 40</code> を足した。車が大きくなったので、当たり判定を絵に合わせた(w 46 → 60、h 32 → 38、offsetY -18 → -14。地面から高さ 40 までを覆う)。速さ・威力・ガードされたときの値はそのまま。前より車が大きいので、ジャンプでよけにくくなる。</li>
+<li>反映: 2026-12-23 に PC との接続が切れたため、12-24 に反映した。反映の前に、ローカルの2ファイルが 12-23 の確認用コピーから変わっていないことを確かめ、3方向マージで取り込んだ(競合なし)。</li>
+<li>確認: クラウドの Chrome で、トレーニングで KOSHIKA の技の実演(数字キーの 1)を出し、車が地面を走ること、相手に当たってダウンすること、エラーなしを見た。</li>
+<li>変更前の控え: <code>Claude outputs/before_koshika_truck_image/</code>。</li>
+</ul>
+<h3 id="11b95-secret-chars">11b.95 隠しキャラ(攻撃力 1.25 倍・金色のオーラ)を足した(2026-12-24)</h3>
+<ul>
+<li>要望: 「隠しキャラとして、各キャラクターの攻撃性能を 1.25 倍にして、オーラエフェクトを付けたキャラクターに切り替える方法を用意したい。出し方:キャラクター位置から上上下下左右右左の順にカーソルを動かして、決定すると隠しキャラクターに切り替わる」。決めたこと: 切り替わるのはコマンドを始めた位置のキャラ / 時間の制限なし / 削りダメージ・気絶の溜まり方も同じ倍率で増えてよい / オーラは金色で統一 / 選択画面・VS画面の見た目の目印は付けない / CPU は隠し版を選ばない / 余計な入力が入ったら隠し版にしない。</li>
+<li>設定(<code>js/config/characters.config.js</code> の <code>secret</code>): <code>command</code>(上上下下左右右左)・<code>power: 1.25</code>・<code>aura: '#ffd23a'</code>。</li>
+<li>選択画面(<code>js/scenes/select.js</code>): 方向の入力を、カーソルが動かなかったものも含めて記録する(<code>recordSecret</code>。同じコマに2方向を押したら、コマンドにない入力として記録)。決定のとき(<code>checkSecret</code>)、直前の入力がちょうどコマンドの順なら、カーソルをコマンドを始めた位置のキャラに戻して隠し版にする。コマンドの前の移動は数えない(キャラまで動かしてから入れてよい)。コマンドの途中やコマンドと決定のあいだに、ほかの方向が入ると無効。キックで入力の記録を消す。決定の取り消しで隠し版も取り消す。RANDOM のマスから始めたときは無効。CPU 側は常に普通のキャラ。</li>
+<li>コマンドでカーソルは実際に動く(5列×2段なので、上の段のキャラから入れると、最後は下の段で止まる)。決定すると、始めたキャラに戻ってから決まる。</li>
+<li>受け渡し: 選択画面 → VS画面 → 対戦へ <code>ex: [1P, 2P]</code> を渡す(<code>versus.js</code>・<code>battle.js</code>)。<code>Fighter</code> は <code>Character.get(id, ex)</code> で隠し版を使う。再戦でも同じ。</li>
+<li>隠し版の作り方(<code>js/game/character.js</code>): キャラの技データを組み立てたあと、技の中の <code>damage</code>(飛び道具・投げ・多段の中のものも)をすべて <code>power</code> 倍にした写しを作る(<code>scaleDamage</code>。もとの技ライブラリは変えない)。端数はそのまま持ち、当たったときにこれまでどおり丸める。削りダメージと気絶の値はダメージから計算しているので、同じ倍率で増える。隠し版は普通のキャラと別にしまう(同じキャラどうしで、片方だけ隠し版にできる)。</li>
+<li>オーラ(<code>js/render/renderer.js</code>): 隠し版は、本体の後ろに、絵の形を金色で塗った写し(<code>silhouette</code>。絵ごとに1回だけ作る)を、4方向に少しずらし、ぼかして重ねる(明るさと広がりがゆっくり脈打つ)。金色の粒が立ちのぼる(<code>drawAura</code>)。</li>
+<li>確認(クラウドの Chrome): VS 対戦の選択画面で、(A)IMAI の上でコマンド → 決定で IMAI の隠し版、(D)TAKAHASHI まで動かしてからコマンド → TAKAHASHI の隠し版、(B)コマンドのあとに1つ余計に入れる・(C)途中に余計な入力・(G)コマンドが1つ足りない → どれも普通のキャラ、(F)1人用では 1P だけ隠し版で CPU は普通。対戦で金色のオーラが出ること、エラーなし。9人の全部の技のダメージ(165か所)がちょうど 1.25 倍(例: KOSHIKA のキッチンカー 36 → 45、投げ 12 → 15)で、もとの技のデータは変わっていないことも確かめた。</li>
+<li>変更前の控え: <code>Claude outputs/before_secret_chars/</code>。</li>
+</ul>
+<h3 id="11b96-select-wrap">11b.96 キャラ選択のカーソルを、上下の端で反対の段へ回り込むようにした(2026-12-24)</h3>
+<ul>
+<li>要望: 「上段の上を押した場合は下の段へ、下段の下を押した場合は上の段へ移動するようにして、起点のキャラクターが選択されるようにしてほしい」(11b.95 の隠しキャラのコマンドで、上の段から入れると最後に下の段で止まっていたため)。</li>
+<li><code>js/scenes/select.js</code>: 上の段で上 → 下の段の同じ列(最下段が短くてその列にマスがなければ1段上)。下の段で下 → 上の段の同じ列。最下段が短いときに、下で右端のマス(RANDOM)へ行くこれまでの動きは残した。左右はもとから端で回り込む。</li>
+<li>これで、上上下下左右右左を入れ終わったとき、どのキャラから始めてもカーソルが起点のキャラに戻る(例: IMAI 0 → 5 → 0 → 5 → 0 → RANDOM → 0 → 1 → 0)。11b.95 の「決定のとき起点のキャラに戻す」処理も、そのまま残してある。</li>
+<li>確認(クラウドの Chrome): 9人それぞれのマスからコマンドを入れ、入れ終わったカーソルが起点のキャラに戻り、決定でそのキャラの隠し版になることを見た。上下だけ押したときに段を行き来すること、エラーなし。</li>
+<li>変更前の控え: <code>Claude outputs/before_select_wrap/</code>。</li>
+</ul>
+<h3 id="11b97-2p-color">11b.97 同じキャラ同士で戦うとき、2P 側を色違い(2P カラー)にした(2026-12-23 作成、2026-12-24 反映)</h3>
+<ul>
+<li>要望: 「同じキャラクターを選択した場合、2pカラーを用意して欲しい」。<strong>同じキャラを選んだときだけ</strong>、2P 側が色違いになる(別のキャラ同士なら、2P 側も今までの色のまま)。1P 側は常に今までの色。選択画面で 2P 側が同じキャラにカーソルを合わせたときの上半身、VS 画面の上半身、必殺技のカットイン、対戦中の絵のすべてが 2P 色になる。</li>
+<li>2P 色(服だけ変えて、顔・髪・肌はそのまま): 今井 = ワイン色のスーツ+金のシャツとネクタイ / 石井 = 黄色の衣装→青、赤い手袋→金 / 吉良 = 紺のジャケット→緑 / 小鹿 = ベージュのニット→水色、黒いパンツ→紺 / 松崎 = 茶色のコート→緑 / 中川 = 紫のシャツ→ミント、パンツ→紺 / 中野 = 白いシャツ→水色、ジーンズ→オリーブ / 佐々木 = 白いTシャツと白い靴→赤 / 高橋 = 水色のシャツ→ピンク、パンツ→青緑。</li>
+<li>画像(<code>assets/</code>、新しく 18 枚): 対戦用のシート <code>&lt;元の名前&gt;_2p.png</code>(<code>imai_a_sheet_2p.png</code> など 9 枚。中川は <code>nakagawa_design_sheet_2x_2p.png</code>)と、立ち絵 <code>portrait_&lt;名前&gt;_2p.png</code>(9 枚。中川は <code>nakagawa_design_portrait_pixel_2p.png</code>)。元の絵と<strong>同じ大きさ・同じコマ割り</strong>なので、コマの定義は変えずに使える。</li>
+<li>作り方(<code>tools/make_2p_colors.py</code>、コマの位置の取り出しに <code>tools/make_2p_frames.js</code>): 元の絵から、服の色の範囲(色相・彩度・明度の窓)を選んで色を回し、元の絵と混ぜて作る(色相を途中まで回すと虹色の帯が出るので、完全に塗り替えた色と元の色を RGB で混ぜている)。顔と髪のまわりは「塗り替えない範囲」にして守る。守る範囲は、顔の中心から、あごの少し下までの四角(横幅 <code>gw</code>・下端 <code>chin</code> はキャラごと)。その下のあご・首は、肌色の所だけ守る(<code>skin_near</code>)。襟・肩の上・胸は塗る。対戦用のコマでは、顔は「そのコマの上端から 1 頭分」の中だけで、明るい肌色のかたまりの太い所から探す(胸の高さの拳・肘・髪の毛を顔と取り違えると、上半身が塗り残されるため)。見つからない・位置が不自然なときは「上端から 0.55 頭分下」を顔とし、検出と離れているときは両方を守る。立ち絵は顔を自動で探し、キャラごとの大きさ(<code>head_k</code>)で守る。色を変えたいときは、<code>make_2p_colors.py</code> の <code>COLORS</code>(キャラごとの色の範囲と回す量)を直して <code>python tools/make_2p_colors.py [キャラ名]</code> を実行する。<code>--preview</code> を付けると、元の絵と並べた確認画像だけを <code>/tmp/make_2p_preview</code> に出す(絵は書き換えない)。</li>
+<li>絵の読み込み: <code>assets/*_sheet.data.js</code> の <code>image</code> を <code>['1P用', '2P用']</code> の 2 枚にした(<code>sprites.js</code> はもともと対応していた)。立ち絵は <code>palettes.js</code> の <code>portrait.image2p</code>。<code>render/portrait.js</code> の <code>drawPortrait / bust / face</code> が色(0/1)を受け取り、2P 用の絵が読み込めていれば使う(なければ 1P 色)。</li>
+<li>色の決め方(<code>game/character.js</code>): <code>Game.Logic.Character.paletteFor(chars, slot)</code> = 2P 側(slot 1)で、1P 側と同じキャラなら 1、それ以外は 0。<code>scenes/battle.js</code>(対戦)・<code>title.js</code>(背景のデモ)・<code>versus.js</code>・<code>select.js</code> が使う。<strong>今までは 2P 側は常に色 1 だったが、別のキャラ同士では色 0 になった</strong>(画像のあるキャラは 1P と 2P で同じ絵だったので、見た目は変わらない。画像にないポーズを補う自動生成の絵だけは、2P 色から 1P 色に変わる)。</li>
+<li>起動を遅くしないための仕組み(<code>data/sprites.js</code>): 2P 用の画像は、起動で待たずに、タイトルが出たあと裏で読み込む。コマも起動では 1P 色だけ描く(以前は 2P 色も同じ絵で描いていたので、起動はむしろ速くなった: タイトルが出るまで約 1.3 秒 → 約 1.1 秒)。2P 色が必要になったとき(<code>prepare</code>)に、画像の読み込みを待ってから 2P 色のコマを描く(それまで「準備中」のまま)。読み込み中に 2P 色を求められたら、1P 色の絵で代わりにして、覚えない。画像が読み込めなかったときは、1P 色の絵のまま対戦できる(エラーなし)。</li>
+<li>画像にないポーズを補う自動生成の絵(<code>palettes.js</code> の <code>*_v</code> の 2 つめの色): 今井・石井・吉良・小鹿・松崎・中野・佐々木の 7 人は、シートの 2P 色に近い色に直した(中川・高橋はシートに全ポーズがあるので補わない)。</li>
+<li>修正(同日): 最初の版は、守る範囲が首より下の胸まで届いていた上に、コマによって拳や肘を顔と取り違えて、上半身が塗り残されるコマがあった(佐々木の待機の 2 コマ目など)。守る範囲を、あごの少し下までに絞り(あご・首は肌色だけ守る)、顔の探し方を直した。中川・今井・吉良・中野では、肩の上と襟にも元の色が残っていたので、下端をさらに上げた。コシカの歯の白さがニットの色に当たって青くなるのは、ニットの明るさの上限を下げて防いだ。</li>
+<li>確認: 全 9 キャラの同キャラ対戦(起動の直後でも)で 2P 側が色違いになり、別キャラ同士では 2P 側も 1P 色(<code>palette</code> = [0, 0])。選択画面・VS 画面・カットイン・投げの補いポーズの画面を撮って確認。統合後(隠しキャラ・カーソルの回り込みの変更を取り込んだ状態)でも、全 9 キャラの同キャラ対戦と、隠し版が同キャラの 2P 側に来る対戦で 2P 色になり、エラーなし。2P 用の画像が全部読み込めない状態でも、対戦に入れてエラーなし。全 9 キャラの全技の演出の確認(<code>fx_regress</code>)もエラーなし。</li>
+<li>気をつけること: 肌と服の色が近い所(拳のふち・手首など)は、ごく一部に色が移ることがある(キャラの色をそのまま塗り替えているため)。松崎の長い髪の毛先は、少し緑がかる。</li>
+<li>変更前の控え: <code>Claude outputs/before_2p_color/</code>。</li>
+</ul>
+<h3 id="11b98-bgm-credit-3songs">11b.98 BGM の出典がわからなかった 3 曲を、曲のページの URL から特定した(2026-12-24)</h3>
+<ul>
+<li>要望: 依頼者から OpenTracks の曲のページが 3 つ届いた(<code>bgm/detail/20230</code>・<code>19666</code>・<code>18397</code>)。「BGM の出典の URL です、確認して」。</li>
+<li>確認したこと: 3 ページの曲名・作者・再生時間が、<code>CREDITS.md</code> で『要確認』だった 3 曲と合う。<strong>GEARS = shimtone(2:00)、BARRAGE OF FISTS = MagaMaga(2:08)、FIGHTING STANCE = MagaMaga(1:36)</strong>。手元のファイルの再生時間(ffprobe)は 120.0 秒・128.4 秒・96.0 秒で、ページと一致。BARRAGE OF FISTS・FIGHTING STANCE はファイルの曲名タグともページの曲名が一致(GEARS のファイルには曲名タグがない)。</li>
+<li>権利: 3 曲とも、曲のページに作者独自の条件はなく、サイト規約に従う(無料・著作権フリー、クレジットは任意。ダウンロードにはサイトの無料アカウント登録が要る)。作者ページも確認した(shimtone = 独自条件なし。MagaMaga = 『利用条件:サイト準拠』)。shimtone のページには『ニコニコ動画で使うときはコンテンツツリーへの登録をお願いする』という注記があるが、このゲームには関係しない。</li>
+<li>書いたところ: <code>assets/bgm/CREDITS.md</code> の 3 曲の行(曲名・作者・入手元の URL・条件)と、冒頭・OpenTracks の節。これで、音声ファイルの BGM 11 曲の出典が、すべて書けた(『要確認』はなし)。ゲームの動きは変えていない。</li>
+<li>変更前の控え: <code>Claude outputs/before_bgm_credit/</code>。</li>
+</ul>
+<h3 id="11b99-portrait-facing">11b.99 選択画面・VS画面の立ち絵が、画面の中心を向くようにした(2026-12-24)</h3>
+<ul>
+<li>要望: 「TAKAHASHI、MATSUZAKI、ISHII、NAKANO、KIRA のキャラクター選択画面の表示が左右反転して配置されているように見える。画面の中心を向くようにキャラクターサムネイルが表示されるように修正」。</li>
+<li>原因: 立ち絵(<code>assets/portrait_*.png</code>)は、元の絵の向きがキャラごとにばらばらで、この 5 人は元の絵が<strong>画面の左向き</strong>だった。選択画面・VS 画面は「1P 側(左のパネル)はそのまま、2P 側(右のパネル)は左右反転」で描いていたので、この 5 人は 1P 側でも 2P 側でも外を向いていた(右向きの元絵の人は、正しく中心を向いていた)。</li>
+<li>直し方: <code>data/palettes.js</code> の立ち絵の定義に <code>faces: -1</code>(元の絵が左向き)を足した(<code>FACES_LEFT</code> = takahashi_k・ishii_k・kira_sheet・matsuzaki_coat・nakano_striped の 5 つ)。<code>render/portrait.js</code> の <code>bust()</code> は、渡された <code>flip</code>(true = 画面の左を向く)と、この元の向きから、実際に反転するかを決める。呼ぶ側(<code>select.js</code>・<code>versus.js</code>・<code>ui.js</code> のカットイン)は、これまで通り「向きたい方」だけを渡す。立ち絵の画像そのもの(2P 色の画像も)は変えていない。</li>
+<li>結果: 選択画面の左右のパネル、VS 画面、必殺技のカットイン(1P 側・2P 側とも)のすべてで、立ち絵が中心(相手の側)を向く。立ち絵の画像が読み込めていないときに出す、対戦中の絵(右向き)は、これまで通り。</li>
+<li>変えていないもの: IMAI・SASAKI・NAKAGAWA(元の絵が右向き)と、KOSHIKA(ほぼ正面)は、これまで通り。選択画面の下の小さな顔のアイコン(9 マス)は、向きをそろえずそのまま(顔を切り出して並べている)。</li>
+<li>向きを変えたいキャラが出たら: <code>FACES_LEFT</code> に、その立ち絵の名前(<code>Game.Data.Looks</code> のキー)を足す / 消す。</li>
+<li>確認: 9 人それぞれ、左右のパネル(1P 側・2P 側)を撮影して、全員が中心を向くことを確認。VS 画面 3 組(TAKAHASHI×ISHII・IMAI×KIRA・MATSUZAKI×NAKANO)、カットイン(3 組・両側)も確認。エラーなし。</li>
+<li>変更前の控え: <code>Claude outputs/before_portrait_facing/</code>。</li>
+</ul>
+<h3 id="11b100-aura-power-15">11b.100 隠しキャラ(オーラ)の攻撃力を、1.25 倍から 1.5 倍にした(2026-12-24)</h3>
+<ul>
+<li>要望: 「オーラ時の攻撃性能を 1.5 倍にしてくれ」。</li>
+<li>変えたところ: <code>js/config/characters.config.js</code> の <code>secret.power</code> を <code>1.25</code> → <code>1.5</code>。これだけ(隠し版の作り方・オーラの見た目・出し方は 11b.95 のまま)。11b.95 の見出しにある「1.25 倍」は、そのときの値。</li>
+<li>効くもの: 隠し版の技の <code>damage</code>(飛び道具・投げ・多段の中のものも)がすべて 1.5 倍になる。削りダメージ・気絶の溜まり方も、ダメージに比例して増える。端数は当たったときに四捨五入する(例: 立ちパンチ 5 → 7.5 → 実際は 8 減る。立ちキック 8 → 12。NAKANO の立ちパンチ 6 → 9)。</li>
+<li>確認: 全 9 キャラの全技の <code>damage</code> 165 か所すべてが、普通のキャラのちょうど 1.5 倍になっていること。IMAI の隠し版で、立ちパンチを当てると体力が 8、立ちキックで 12 減ること(普通のキャラは 5 と 8)。エラーなし。</li>
+<li>変更前の控え: <code>Claude outputs/before_aura_power15/</code>。</li>
+</ul>
 </main>
 <script>
 document.querySelectorAll('table').forEach(t => {

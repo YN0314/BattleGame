@@ -55,3 +55,9 @@ Game.Data.Sheets.名前 = {
 | hit / down / dizzy | 1 / 1 / 4 | やられ / ダウン / 気絶 |
 
 `Game.Data.Sprites.list()` をブラウザのコンソールで実行すると、現在のポーズ名とコマ数が確認できます。
+
+## 2P カラー(同じキャラ同士で戦うときの色違い)
+
+シートの `image` を `['1P用.png', '2P用.png']` の 2 枚にすると、2P 色のコマを使える(2P 用は、1P 用と同じ大きさ・同じコマ割り)。立ち絵は `palettes.js` の `portrait.image2p`。
+2P 側が 2P 色になるのは、1P 側と同じキャラのときだけ(`Game.Logic.Character.paletteFor`)。2P 用の画像は、起動のあとに裏で読み込む。
+いまの 9 キャラの 2P 用画像(`*_2p.png`)は `tools/make_2p_colors.py` が元の絵から作っている(色を直したいときは、この中の `COLORS` を直して再実行。`--preview` で確認画像だけ出せる)。

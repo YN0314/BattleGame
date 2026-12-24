@@ -47,7 +47,25 @@
   }
 
   // キャラの絵を 1 枚描く(本体と残像で共通)。anim があれば、体の中心を軸に回す(宙返り・前転・旋風脚)
-  function drawBody(x, y, facing, cs, pose, anim, palette, sprite) {
+  // 絵の形だけを1色で塗った写し(隠しキャラのオーラ用)。絵ごとに1回だけ作ってしまっておく
+  const silhouettes = new WeakMap();
+  function silhouette(img, color) {
+    let m = silhouettes.get(img);
+    if (!m) { m = {}; silhouettes.set(img, m); }
+    if (!m[color]) {
+      const cv = document.createElement('canvas');
+      cv.width = img.width; cv.height = img.height;
+      const g = cv.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = color; g.fillRect(0, 0, cv.width, cv.height);
+      m[color] = cv;
+    }
+    return m[color];
+  }
+
+  // aura = { color, alpha, spread, blur } を渡すと、絵の代わりに、その色の光る縁取り(オーラ)を描く
+  function drawBody(x, y, facing, cs, pose, anim, palette, sprite, aura) {
     const S = Game.Data.Sprites;
     const img = S.get(pose.name, pose.frame, palette, sprite);
     ctx.save();
@@ -62,8 +80,41 @@
     }
     const ox = img.originX !== undefined ? img.originX : S.originX;       // 画像の見た目は、コマごとに足元の位置が違う
     const oy = img.originY !== undefined ? img.originY : S.originY;
+    if (aura) {
+      const sil = silhouette(img, aura.color), d = aura.spread;
+      ctx.globalAlpha = aura.alpha;
+      ctx.shadowColor = aura.color; ctx.shadowBlur = aura.blur * RES;
+      [[-d, 0], [d, 0], [0, -d], [0, d * 0.4]].forEach(function (o) {
+        ctx.drawImage(sil, (-ox / RES) + o[0], (-oy / RES) + o[1], img.width / RES, img.height / RES);
+      });
+      ctx.restore();
+      return;
+    }
     ctx.drawImage(img, -ox / RES, -oy / RES, img.width / RES, img.height / RES);
     ctx.restore();
+  }
+
+  // 隠しキャラのオーラ:体の形に沿って金色の光がゆらめき、金の粒が立ちのぼる(本体の後ろに描く)
+  function drawAura(f, cs) {
+    const color = (Game.Config.characters.secret || {}).aura || '#ffd23a';
+    const t = performance.now() / 1000;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 7 + f.index);
+    drawBody(f.x, f.y - 0.6, f.facing, cs, f.pose(), f.motionAnim(), f.palette, f.char.sprite,
+      { color: color, alpha: 0.5 + 0.25 * pulse, spread: (1.4 + 0.6 * pulse) * cs, blur: 5 + 3 * pulse });
+    // 立ちのぼる金の粒(位置は時間から決める)
+    const h = 64 * cs, w = 26 * cs;
+    for (let i = 0; i < 9; i++) {
+      const ph = (t * (0.55 + (i % 3) * 0.12) + i * 0.137) % 1;
+      const x = f.x + (((i * 37) % 19) / 19 - 0.5) * w + Math.sin(t * 3 + i) * 1.5;
+      const y = f.y - 4 - ph * h;
+      const a = Math.sin(ph * Math.PI);
+      if (a < 0.05) continue;
+      ctx.globalAlpha = a * 0.9;
+      ctx.fillStyle = i % 3 ? color : '#fff6c8';
+      const sz = (i % 2 ? 1.2 : 0.8) * cs;
+      ctx.fillRect(Math.round((x - sz / 2) * RES) / RES, Math.round(y * RES) / RES, Math.round(sz * RES) / RES, Math.round(sz * 2.2 * RES) / RES);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawFighter(f) {
@@ -85,6 +136,7 @@
       drawBody(g.x, g.y, g.facing, g.cs, g.pose, g.anim, g.palette, g.sprite);
     });
     ctx.globalAlpha = 1;
+    if (f.char.ex) drawAura(f, cs);                                  // 隠しキャラ:金色のオーラ
     drawBody(f.x, f.y, f.facing, cs, f.pose(), f.motionAnim(), f.palette, f.char.sprite);
 
     // 気絶:頭の上を星が回る
@@ -166,6 +218,13 @@
   const rectAt = function (x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x * RES) / RES, Math.round(y * RES) / RES, Math.round(w * RES) / RES, Math.round(h * RES) / RES); };
   // 前向きを+x とした位置・幅で、向きに応じて左右を入れ替えて塗る
   const fwdRect = function (p, cx, x, y, w, h, c) { rectAt(p.dir > 0 ? cx + x : cx - x - w, y, w, h, c); };
+  // 飛び道具の絵(画像ファイル)を読み込んでおく。読み込めたら Image を返し、まだなら null
+  const imageCache = {};
+  function loadImage(src) {
+    let im = imageCache[src];
+    if (!im) { im = imageCache[src] = new Image(); im.src = src; }
+    return (im.complete && im.naturalWidth) ? im : null;
+  }
   const LOOKS = {
     // 名刺:白い小さなカード。青いロゴと文字の線。超必殺技では、何枚も舞う
     card: function (p, cx, cy, s) {
@@ -305,17 +364,74 @@
         ctx.beginPath(); ctx.moveTo(Math.round((x - wbase * 0.5) * RES) / RES, fl); ctx.lineTo(Math.round(x * RES) / RES, Math.round((fl - hh) * RES) / RES); ctx.lineTo(Math.round((x - wbase * 0.1) * RES) / RES, fl); ctx.closePath(); ctx.fill();
       }
     },
-    // キッチンカー:白いバンが、屋根の縞のひさしをつけて走る
+    // キッチンカー:ミントグリーンの古いフランス風のバン(丸い鼻先・波板のボディ・丸いヘッドライト)。横の窓を開けて、縞のひさしを出して走る
     truck: function (p, cx, cy, s) {
-      const bob = Math.floor(p.age / 3) % 2 ? 0.6 : 0;
-      for (let i = 1; i <= 3; i++) disc(cx - p.dir * (26 + i * 7), cy + 10 - i * 1.6 + bob, 3 + i * 1.1, 2.6 + i * 0.9, i % 2 ? '#c4c9d6' : '#9aa0b0');     // 排気の煙
-      fwdRect(p, cx, -22, cy - 14 + bob, 44, 26, '#1a1f2e');
-      fwdRect(p, cx, -21, cy - 13 + bob, 42, 23, '#f6f8fc');                       // 車体
-      fwdRect(p, cx, 7, cy - 13 + bob, 14, 12, '#7ad0f0'); fwdRect(p, cx, 8, cy - 12 + bob, 12, 3, '#c8f0ff');   // 運転席の窓
-      for (let i = 0; i < 6; i++) fwdRect(p, cx, -19 + i * 5, cy - 11 + bob, 5, 4, i % 2 ? '#ffffff' : '#e0352f'); // ひさし
-      fwdRect(p, cx, -17, cy - 6 + bob, 20, 8, '#c8d0e0'); fwdRect(p, cx, -16, cy - 5 + bob, 18, 2, '#ffe56a');    // 注文の窓とメニュー
-      fwdRect(p, cx, -21, cy + 7 + bob, 42, 3, '#e0352f');                          // 下の赤い帯
-      [-12, 12].forEach(function (wx) { disc(cx + p.dir * wx, cy + 11 + bob, 5, 5, '#1a1a1a'); disc(cx + p.dir * wx, cy + 11 + bob, 2.2, 2.2, '#9aa0b0'); });
+      const bob = Math.floor(p.age / 3) % 2 ? 0.6 : 0, y0 = cy + bob;
+      // 絵(projectile.image)があれば、その絵を地面の上に走らせる。読み込めていないあいだは、下の手描きの車で代わりに描く
+      const img = p.def.image && loadImage(p.def.image);
+      if (img) {
+        const H = p.def.imageH || 40, W = H * img.naturalWidth / img.naturalHeight;
+        const snap = function (v) { return Math.round(v * RES) / RES; };
+        const bottom = Game.Config.display.floorY + 0.5, top = snap(bottom - H - bob);
+        for (let i = 1; i <= 3; i++) disc(cx - p.dir * (W / 2 + i * 6), bottom - 5 - i * 1.6 - bob, 3 + i * 1.1, 2.6 + i * 0.9, i % 2 ? '#c4c9d6' : '#9aa0b0');   // 排気の煙
+        ctx.save();
+        ctx.translate(snap(cx), 0); ctx.scale(p.dir > 0 ? 1 : -1, 1);      // 絵は右向き。左へ走るときは反転
+        ctx.drawImage(img, snap(-W / 2), top, snap(W), snap(H));
+        ctx.restore();
+        return;
+      }
+      const X = function (x) { return p.dir > 0 ? cx + x : cx - x; };
+      const snap = function (v) { return Math.round(v * RES) / RES; };
+      const poly = function (pts, c) {                    // 前向きを+x とした点の列で、多角形を塗る
+        ctx.fillStyle = c; ctx.beginPath();
+        pts.forEach(function (q, i) { const x = snap(X(q[0])), y = snap(y0 + q[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+        ctx.closePath(); ctx.fill();
+      };
+      const R = function (x, y, w, h, c) { fwdRect(p, cx, x, y0 + y, w, h, c); };
+      const INK = '#1c2a1e', BODY = '#a9c19c', LIGHT = '#c9dcbc', SHADE = '#88a27c', RIB = '#7a9470';
+      for (let i = 1; i <= 3; i++) disc(X(-26 - i * 7), y0 + 10 - i * 1.6, 3 + i * 1.1, 2.6 + i * 0.9, i % 2 ? '#c4c9d6' : '#9aa0b0');   // 排気の煙
+      // 屋根のキャリア
+      R(-21, -19.4, 27, 1, INK); [-19, -11, -3, 4].forEach(function (x) { R(x, -18.6, 1, 2.6, INK); });
+      // 車体の形(縁取り → 塗り)
+      const shape = [[-23, 9], [-23, -15.2], [-22, -16.4], [9.5, -16.4], [11.5, -15.6], [15.6, -4.2], [21, -2.6], [23.4, -0.4], [23.6, 9]];
+      poly(shape.map(function (q) { return [q[0] + (q[0] > 0 ? 0.9 : -0.9), q[1] + (q[1] < 0 ? -0.9 : 0.9)]; }), INK);
+      poly(shape, BODY);
+      poly([[-22, -15.3], [9.3, -15.3], [10.6, -14.6], [-22, -14.6]], LIGHT);                     // 屋根の照り
+      poly([[15.6, -4.2], [21, -2.6], [23.4, -0.4], [23.4, 0.6], [15.2, -2.8]], LIGHT);           // ボンネットの照り
+      // 横の波板(写真のボディの横じま)
+      for (let y = -5.4; y < 7.5; y += 2.2) { R(-22, y, 37.4, 0.7, RIB); R(-22, y + 0.7, 37.4, 0.5, LIGHT); }
+      for (let y = -12.6; y < -8; y += 2.2) { R(-22, y, 5, 0.6, RIB); }                           // 後ろの上の波板(窓の後ろ)
+      R(-22, -7.4, 36.4, 1.2, SHADE); R(-22, -7.4, 36.4, 0.4, LIGHT);                                 // 腰の線
+      R(-22, 7.6, 45.4, 1.4, SHADE);                                                             // すその影
+      // 運転席:ドアの窓と、斜めのフロントガラス
+      R(1.6, -14.4, 8.6, 6.4, INK); R(2.4, -13.7, 7.2, 5.1, '#3b5058'); R(2.8, -13.3, 2.4, 1.2, '#9cc4d2');
+      poly([[10.8, -14.6], [12.2, -14.6], [15.4, -5.6], [14.0, -5.6]], '#3b5058');
+      poly([[11.2, -14.2], [11.9, -14.2], [12.9, -11.4], [12.2, -11.4]], '#9cc4d2');
+      R(0.4, -14.4, 0.8, 21, RIB);                                                                // ドアの合わせ目
+      R(7.4, -6.2, 2.4, 0.8, INK);                                                               // ドアの取っ手
+      // 丸いミラー
+      R(10.6, -10.8, 2.6, 0.6, INK); disc(X(14), y0 - 11.6, 1.7, 1.9, INK); disc(X(14), y0 - 11.6, 1.2, 1.4, '#f4f4ee');
+      // お店の窓:縞のひさし・明るい店の中・カウンター・メニューの札
+      R(-18.6, -13.4, 16, 6.2, INK); R(-18, -12.8, 14.8, 5, '#ffd884'); R(-18, -9.4, 14.8, 1.6, '#e8a24a');
+      R(-16.4, -12.2, 2.2, 2.6, '#f6f1e2'); R(-12, -11.8, 1.6, 2.2, '#c0603a'); R(-8.6, -12.2, 2.6, 2.6, '#f6f1e2');   // 店の中の器・瓶
+      R(-19.6, -7.8, 18, 1.4, INK); R(-19.2, -7.6, 17.2, 1, '#e9e2cc');                          // カウンター
+      for (let i = 0; i < 6; i++) R(-19.8 + i * 3, -16.2, 3, 2.6, i % 2 ? '#f3ead2' : '#5e7d54');  // ひさし
+      R(-19.8, -13.6, 18, 0.5, INK);
+      for (let i = 0; i < 6; i++) R(-19.4 + i * 3, -13.2, 2.2, 0.9, i % 2 ? '#f3ead2' : '#5e7d54');   // ひさしのすそ(波形)
+      R(-21.6, -4.6, 4.6, 5.8, INK); R(-21.2, -4.2, 3.8, 5, '#3b2e22'); R(-20.6, -3.4, 2.6, 0.5, '#f3ead2'); R(-20.6, -2.2, 2, 0.5, '#f3ead2'); R(-20.6, -1, 2.4, 0.5, '#f3ead2');  // メニューの黒板
+      // 鼻先:縦の格子・丸いヘッドライト・ウインカー・バンパー
+      for (let i = 0; i < 4; i++) R(21.8 + i * 0.45, 0.4, 0.22, 6, i % 2 ? RIB : INK);
+      disc(X(19.4), y0 - 0.6, 2.1, 2.1, INK); disc(X(19.4), y0 - 0.6, 1.6, 1.6, '#c9d2d6'); disc(X(19.7), y0 - 0.9, 0.8, 0.8, '#ffffff');
+      R(20.6, 4.2, 1.4, 1, '#f2a23a');
+      R(15.4, 8.6, 9.6, 1.8, INK); R(15.8, 8.9, 8.8, 1.1, '#93ad86');
+      R(-24.4, 8.6, 3.4, 1.8, INK);
+      // タイヤ(フェンダーの切り欠き → タイヤ → クリーム色のホイール)
+      [-14, 12.4].forEach(function (wx) {
+        disc(X(wx), y0 + 9.2, 5.8, 5.4, INK);
+        disc(X(wx), y0 + 10.6, 4.6, 4.6, '#151515');
+        disc(X(wx), y0 + 10.6, 2.8, 2.8, '#efe5c4');
+        disc(X(wx), y0 + 10.6, 1.1, 1.1, '#a8a08c');
+      });
     }
   };
 

@@ -1,6 +1,6 @@
 // KOSHIKA の対戦用スプライト。右向き、透過背景、足元の原点は全コマ共通。
 Game.Data.Sheets.koshika_sheet = {
-  image: 'assets/koshika_sheet.png',
+  image: ['assets/koshika_sheet.png', 'assets/koshika_sheet_2p.png'],
   artScale: 4,
   face: [5, 170, 59], // 待機の先頭コマで、足元からの右・上・顔の大きさ。
   frames: {

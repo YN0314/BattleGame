@@ -16,7 +16,7 @@ Game.Data.Sheets.nakagawa_sheet = {"image":["assets/nakagawa_sheet_1p.png","asse
     });
   });
   Game.Data.Sheets.nakagawa_design_sheet = Object.assign({}, base, {
-    image: ['assets/nakagawa_design_sheet_2x.png'],
+    image: ['assets/nakagawa_design_sheet_2x.png', 'assets/nakagawa_design_sheet_2x_2p.png'],
     artScale: base.artScale * K,
     frames: frames,
     face: [7 * K, 88 * K, 28 * K]

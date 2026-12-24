@@ -438,14 +438,15 @@ Game.Config.moves = {
     startup: 12, active: 0, recovery: 40,
     gain: { meter: 40, health: 4 }
   },
-  // キッチンカー(超必殺・飛び道具):↓↘→↓↘→+パンチ。白いバンが、画面を横切る
+  // キッチンカー(超必殺・飛び道具):↓↘→↓↘→+パンチ。ミントグリーンの軽トラックのキッチンカー(assets/koshika_truck.png)が、画面を横切る
   foodtruck: {
     label: 'キッチンカー',
     special: true, command: 'superfireball', pose: 'fireball',
     cost: 100, noMeter: true, title: 'キッチンカー', chip: 0.2,
     startup: 14, active: 0, recovery: 34, invuln: 14,
     projectile: {
-      look: 'truck', speed: 3.6, offsetX: 28, offsetY: -18, w: 46, h: 32, big: true,
+      look: 'truck', speed: 3.6, offsetX: 28, offsetY: -14, w: 60, h: 38, big: true,
+      image: 'assets/koshika_truck.png', imageH: 40,     // キッチンカーの絵(高さ 40 = 地面から屋根のキャリアまで)。当たり判定 w・h は絵の大きさに合わせた(2026-12-23。それまでは w 46・h 32・offsetY -18)
       damage: 36, hitstun: 30, knockback: 4.2, hitstop: 12, knockdown: true,
       blockstun: 22, blockKnockback: 3.4, level: 'mid', chip: 0.2, noMeter: true
     }

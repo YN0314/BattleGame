@@ -1074,6 +1074,7 @@
   //   x,y,w,h = 画像内の切り出し範囲 / ox,oy = その範囲の中での足元の位置(絵のドット単位)
   //   hurt = 喰らい判定の箱 [[x0,y0,x1,y1], ...](ゲーム内の単位。足元が原点、右向き。省略するとポーズの関節から自動で作る)
   const sheetImgs = {};                 // look名 → [Image or null, ...]
+  const sheetWait = {};                 // look名 → { 色の番号: Promise }  2枚目以降(2P色)の画像で、読み込み中のもの(終わったら消える)
   const SHEET_LOOP = ['idle', 'walk', 'dizzy'];
 
   function sheetFrame(lk, name, frame) {
@@ -1144,7 +1145,7 @@
   }
 
   function loadSheets() {
-    const jobs = [];
+    const jobs = [], rest = [];
     Object.keys(Game.Data.Looks).forEach(function (lk) {
       const L = Game.Data.Looks[lk];
       if (L.style !== 'sheet') return;
@@ -1152,16 +1153,29 @@
       if (!def) { console.warn('スプライトシートの定義がありません: ' + L.sheet); sheetImgs[lk] = []; return; }
       const srcs = Array.isArray(def.image) ? def.image : [def.image];
       sheetImgs[lk] = [];
-      srcs.forEach(function (src, i) {
-        jobs.push(new Promise(function (resolve) {
+      sheetWait[lk] = {};
+      const one = function (src, i) {
+        return new Promise(function (resolve) {
           const im = new Image();
           im.onload = function () { sheetImgs[lk][i] = im; resolve(); };
           im.onerror = function () { console.warn('スプライトシートの画像を読み込めません: ' + src); resolve(); };
           im.src = src;
-        }));
+        });
+      };
+      jobs.push(one(srcs[0], 0));                           // 1枚目(1P色)だけ、起動で待つ
+      rest.push(function () {                               // 2枚目以降(2P色。同じキャラ同士で戦うときだけ使う)は、起動が終わってから裏で読む
+        srcs.forEach(function (src, i) {
+          if (i === 0 || sheetWait[lk][i]) return;
+          sheetWait[lk][i] = one(src, i).then(function () { delete sheetWait[lk][i]; });
+        });
       });
     });
-    return Promise.all(jobs);
+    return Promise.all(jobs).then(function () { rest.forEach(function (go) { go(); }); });
+  }
+  // その見た目の、色 palette の画像が読み込めるまで待つ(2P色の画像が裏で読み込み中のときだけ待つ。すでに読めた・ない・色0なら、すぐ解決)
+  function sheetReady(lk, palette) {
+    const w = sheetWait[lk] && sheetWait[lk][palette];
+    return w || Promise.resolve();
   }
 
   // 先に描き起こす見た目(= 選択画面に並ぶキャラが使っているもの + 予備の 'hero')。
@@ -1211,6 +1225,7 @@
       let lk = look || 'hero';
       let L = Game.Data.Looks[lk] || Game.Data.Looks.hero;
       if (L.style === 'sheet') {
+        if (palette > 0 && sheetWait[lk] && sheetWait[lk][palette]) return Game.Data.Sprites.get(name, frame, 0, look, force);   // 2P色の画像を読み込み中:1P色で代用(覚えない。読み込めたら描き直す)
         const fl = Math.floor(frame);                // 画像の見た目は中間コマを持たない(待機の呼吸の動きだけは、中間の段階を持つ)
         const sf0 = sheetFrame(lk, name, fl);
         const im = name === 'idle' ? idleMotion(lk, sf0) : null;
@@ -1252,16 +1267,12 @@
         activeLooks(true).forEach(function (lk) {
           Object.keys(L).forEach(function (name) {
             if (!sheetFrame(lk, name, 0)) return;            // 画像にないポーズは、代わりの自動生成の絵になる(1コマ約13ms)。起動時には描かず、prepare が使う前に描く
-            for (let f = 0; f < L[name]; f++) {
-              for (let p = 0; p < Game.Data.Looks[lk].palettes.length; p++) self.get(name, f, p, lk);
-            }
+            for (let f = 0; f < L[name]; f++) self.get(name, f, 0, lk);        // 1P色だけ。2P色(同じキャラ同士のときだけ使う)は、prepare が使う前に描く
           });
           const im = idleMotion(lk, sheetFrame(lk, 'idle', 0));       // 待機の呼吸の動き:途中の段階も、先に描いておく
           if (im) {
             const Q = Math.max(1, (Game.Config.display.anim && Game.Config.display.anim.tweenSteps) || 1);
-            for (let k = 0; k <= im.frames * Q / 2; k++) {
-              for (let p = 0; p < Game.Data.Looks[lk].palettes.length; p++) self.get('idle', k / Q, p, lk);
-            }
+            for (let k = 0; k <= im.frames * Q / 2; k++) self.get('idle', k / Q, 0, lk);
           }
         });
       });
@@ -1300,6 +1311,19 @@
         todo.forEach(function (name) {
           for (let f = 0; f < L[name]; f++) { qMain.push([name, f, p, target, key]); baseLeft[key]++; }
         });
+        if (sheet && p > 0) {                           // 2P色の画像:起動では描いていない。画像の読み込みが終わるのを待って、画像にあるコマを描く(それまで isReady にしない)
+          baseLeft[key]++;
+          sheetReady(lk, p).then(function () {
+            names.forEach(function (name) {
+              if (!sheetFrame(lk, name, 0)) return;
+              for (let f = 0; f < L[name]; f++) { qMain.push([name, f, p, lk, key]); baseLeft[key]++; }
+            });
+            const im = idleMotion(lk, sheetFrame(lk, 'idle', 0));       // 待機の呼吸の動きの途中の段階(数えない)
+            if (im) for (let k = 0; k <= im.frames * Q / 2; k++) qMain.push(['idle', k / Q, p, lk, null]);
+            baseLeft[key]--;
+            schedule();
+          });
+        }
         todo.forEach(function (name) {
           for (let f = 0; f < L[name]; f++) {
             for (let s = 1; s < Q; s++) {

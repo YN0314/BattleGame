@@ -1,6 +1,6 @@
 // MATSUZAKI のコート姿。画像は右向きで、各コマの足元の原点をそろえる。
 Game.Data.Sheets.matsuzaki_sheet = {
-  image: 'assets/matsuzaki_sheet.png',
+  image: ['assets/matsuzaki_sheet.png', 'assets/matsuzaki_sheet_2p.png'],
   artScale: 4,
   face: [3, 175, 55], // 待機の先頭コマ。足元からの右・上・顔の大きさ(画像のドット)
   frames: {

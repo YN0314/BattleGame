@@ -3,7 +3,7 @@
 //   キャラの次の1マスは RANDOM(ランダム選択):決定すると、少しルーレットを回してから、キャラが1人決まる。
 //   2P対戦:1Pと2Pが同時に選ぶ。1人用:1Pが選ぶと、CPUのキャラがルーレットのように切り替わって決まる。
 //   決まったら VS 画面へ(キャラのステージで戦う。ステージは1Pのキャラで決まる)。
-//   操作:十字 = カーソル、パンチ/スタート = 決定、キック = 取り消し(誰も決めていなければタイトルへ)
+//   操作:十字 = カーソル(上下・左右とも端で反対側へ回り込む)、パンチ/スタート = 決定、キック = 取り消し(誰も決めていなければタイトルへ)
 (function () {
   'use strict';
 
@@ -31,6 +31,8 @@
       this.frame = 0; this.roll = 0; this.done = 0; this.rnd = [0, 0];
       { const ks = Object.keys(Game.Config.display.stage.list || {}); this.stageId = ks[Math.floor(Math.random() * ks.length)] || 'street'; }   // ステージはランダム
       this.focus = 0;                                   // ステージ予告を出すカーソル
+      this.seq = [[], []];                              // 隠しキャラのコマンド:入れた方向の記録 { d: 方向, from: 入れる前のカーソル }
+      this.ex = [false, false];                         // 隠し版に決まったか
       Game.Logic.Projectile.reset();
       Game.Render.Effects.reset();
       Game.Core.Music.scene('select');
@@ -92,17 +94,31 @@
         }
         const pr = self.pressedOf(p);
         if (!self.locked[p]) {
+          self.recordSecret(p, pr);
           let moved = false;
           if (pr.left) { self.cursor[p] = (self.cursor[p] + m - 1) % m; moved = true; }
           if (pr.right) { self.cursor[p] = (self.cursor[p] + 1) % m; moved = true; }
-          if (pr.up && self.cursor[p] - COLS >= 0) { self.cursor[p] -= COLS; moved = true; }
+          // 上下は端で反対の段へ回り込む(上の段で上 → 下の段、下の段で下 → 上の段。2026-12-24)。
+          //   こうすると、隠しキャラのコマンド(上上下下左右右左)を入れ終わったとき、カーソルが起点のキャラに戻る
+          if (pr.up) {
+            if (self.cursor[p] - COLS >= 0) self.cursor[p] -= COLS;
+            else {
+              let k = self.cursor[p] % COLS + Math.floor((m - 1) / COLS) * COLS;        // 下の段の同じ列
+              while (k >= m) k -= COLS;                                                  // 最下段が短くて、その列にマスがないときは1段上
+              self.cursor[p] = k;
+            }
+            moved = true;
+          }
           if (pr.down) {
-            if (self.cursor[p] + COLS < m) { self.cursor[p] += COLS; moved = true; }
-            else if (Math.floor(self.cursor[p] / COLS) < Math.floor((m - 1) / COLS)) { self.cursor[p] = m - 1; moved = true; }     // 最下段が短いとき、いちばん右のマスへ
+            if (self.cursor[p] + COLS < m) self.cursor[p] += COLS;
+            else if (Math.floor(self.cursor[p] / COLS) < Math.floor((m - 1) / COLS)) self.cursor[p] = m - 1;     // 最下段が短いとき、いちばん右のマスへ
+            else self.cursor[p] = self.cursor[p] % COLS;                                // 下の段で下 → 上の段の同じ列
+            moved = true;
           }
           if (moved) { Snd.play('move'); self.focus = p; }
           if (pr.punch || pr.start) {
             self.focus = p; Game.Core.Sound.unlock();
+            self.checkSecret(p, n);                                 // 隠しキャラのコマンドが入っていれば、始めたキャラに戻して隠し版にする
             if (self.cursor[p] >= n) {                              // RANDOM:ルーレットを回してから決まる
               self.rnd[p] = RANDOM_FRAMES; Snd.play('ok');
               return;
@@ -110,27 +126,53 @@
             self.locked[p] = true; Snd.play('ok'); self.prepareFor(p);
             if (!self.twoPlayers()) self.roll = 36;                 // 1人用:CPUのキャラを決めにいく
           } else if (pr.kick) {
+            self.seq[p] = [];                                       // キックはコマンドの入力を打ち切る
             const anyLocked = self.locked[0] || self.locked[1];
             if (p === 0 && !anyLocked) { Snd.play('back'); SM.go('title'); }
           }
         } else if (pr.kick) {                                    // 決定の取り消し
-          self.locked[p] = false; Snd.play('back');
+          self.locked[p] = false; self.ex[p] = false; self.seq[p] = []; Snd.play('back');
         }
       });
       if (this.twoPlayers() && this.locked[0] && this.locked[1]) { this.done = 1; Snd.play('ok'); }
     },
 
+    // ---- 隠しキャラ(characters.config.js の secret) ----
+    // 方向の入力を記録する(カーソルが動かなかった入力も数える)。同じコマに2方向を押したら、コマンドにない入力として記録する
+    recordSecret: function (p, pr) {
+      const dirs = ['up', 'down', 'left', 'right'].filter(function (d) { return pr[d]; });
+      if (!dirs.length) return;
+      const q = this.seq[p];
+      q.push({ d: dirs.length === 1 ? dirs[0] : 'mixed', from: this.cursor[p] });
+      if (q.length > 32) q.splice(0, q.length - 32);
+    },
+    // 決定のとき:直前の入力が、ちょうどコマンドの順に並んでいれば、コマンドを始めた位置のキャラを隠し版にする。
+    //   コマンドの前の移動は数えない(キャラまでカーソルを動かしてから入れてよい)。コマンドと決定のあいだに入力があれば無効
+    checkSecret: function (p, n) {
+      const S = Game.Config.characters.secret, q = this.seq[p];
+      this.seq[p] = [];
+      this.ex[p] = false;
+      if (!S || !S.command || q.length < S.command.length) return;
+      const tail = q.slice(q.length - S.command.length);
+      const ok = tail.every(function (e, i) { return e.d === S.command[i]; });
+      const from = tail[0].from;
+      if (!ok || from >= n) return;                                 // RANDOM のマスからは始められない
+      this.cursor[p] = from;
+      this.ex[p] = true;
+    },
+
     // 決めたキャラの絵を、先に描き起こしておく(VS 画面・対戦に入るときに待たせないため)
     prepareFor: function (p) {
-      const id = this.ids()[this.cursor[p]], c = id && Game.Logic.Character.get(id);
-      if (c && c.sprite) Game.Data.Sprites.prepare([[c.sprite, p]], { budget: 8 });
+      const ids = this.ids(), id = ids[this.cursor[p]], c = id && Game.Logic.Character.get(id);
+      if (c && c.sprite) Game.Data.Sprites.prepare([[c.sprite, Game.Logic.Character.paletteFor([ids[this.cursor[0]], ids[this.cursor[1]]], p)]], { budget: 8 });
     },
 
     start: function () {
       const ids = this.ids();
       const chars = [ids[this.cursor[0]], ids[this.cursor[1]]];
       const stage = this.stageId;
-      Game.Core.SceneManager.go('versus', { mode: this.params.mode, level: this.params.level, chars: chars, stage: stage });
+      const ex = [!!this.ex[0], this.twoPlayers() && !!this.ex[1]];          // CPU は隠し版にならない
+      Game.Core.SceneManager.go('versus', { mode: this.params.mode, level: this.params.level, chars: chars, ex: ex, stage: stage });
     },
 
     // ---- 描画 ----
@@ -180,7 +222,7 @@
           Font.draw(ctx, 'ANYONE', x + w / 2, y + h + 18, 1, '#9fb0e8', 'center', '#05050a');
         } else if (!hidden) {
           const id = ids[self.cursor[p]];
-          P.bust(ctx, id, p, x + 4, y + 8, w - 8, h - 8, p === 1);
+          P.bust(ctx, id, Game.Logic.Character.paletteFor([ids[self.cursor[0]], ids[self.cursor[1]]], p), x + 4, y + 8, w - 8, h - 8, p === 1);   // 同じキャラを選んだら、2P側は2P色
           const ch = Game.Config.characters[id];
           Font.draw(ctx, ch.name, x + w / 2, y + h + 4, 2, '#ffffff', 'center', '#05050a');
           Font.draw(ctx, ch.tag || '', x + w / 2, y + h + 18, 1, '#9fb0e8', 'center', '#05050a');

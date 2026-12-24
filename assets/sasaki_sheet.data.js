@@ -1,6 +1,6 @@
 // SASAKI sprite sheet. Each cel is 320 x 256 with its origin at (144, 232).
 Game.Data.Sheets.sasaki_sheet = {
-  image: "assets/sasaki_sheet.png",
+  image: ["assets/sasaki_sheet.png", "assets/sasaki_sheet_2p.png"],
   artScale: 4,
   loop: ["idle", "walk", "dizzy"],
   frames: {

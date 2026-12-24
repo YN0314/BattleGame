@@ -18,7 +18,7 @@
   }
 
   Game.Data.Sheets.imai_a_sheet = {
-    image: 'assets/imai_a_sheet.png',
+    image: ['assets/imai_a_sheet.png', 'assets/imai_a_sheet_2p.png'],
     artScale: 4,
     face: [2, 165, 68],
     frames: {

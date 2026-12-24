@@ -1,5 +1,5 @@
 Game.Data.Sheets.kira_sheet = {
-  image: 'assets/kira_sheet.png',
+  image: ['assets/kira_sheet.png', 'assets/kira_sheet_2p.png'],
   artScale: 4,
   face: [7, 173, 54], // 待機の先頭コマで、足元からの右・上・顔の大きさ。
   frames: {

@@ -19,16 +19,25 @@
     const eager = new Set(), lazy = new Set();
     Object.values(Game.Data.Looks).forEach(function (look) {
       const pt = look.portrait;
-      if (pt) (pt.lazy ? lazy : eager).add(pt.image);
+      if (!pt) return;
+      (pt.lazy ? lazy : eager).add(pt.image);
+      if (pt.image2p) lazy.add(pt.image2p);                  // 2P色(同じキャラ同士のとき)は、いつもあとから読み込む
     });
     return Promise.all(Array.from(eager, load)).then(function () {
       lazy.forEach(function (src) { if (!eager.has(src)) load(src); });
     });
   }
 
-  function drawPortrait(ctx, look, part, x, y, w, h, flip) {
+  // 色(0:1P / 1:2P)に合う立ち絵の画像。2P色がまだ読み込めていない・ないときは1P色
+  function imageOf(portrait, palette) {
+    if (!portrait) return null;
+    if (palette === 1 && portrait.image2p && images.has(portrait.image2p)) return images.get(portrait.image2p);
+    return images.get(portrait.image) || null;
+  }
+
+  function drawPortrait(ctx, look, part, x, y, w, h, flip, palette) {
     const portrait = look && look.portrait;
-    const image = portrait && images.get(portrait.image);
+    const image = imageOf(portrait, palette);
     const crop = portrait && portrait[part];
     if (!image || !crop) return false;
 
@@ -55,7 +64,7 @@
   // 箱 (x,y,w,h) の中に、絵の上から frac(0〜1)の部分を収まるように描く(下端をそろえる)。flip で左右反転
   function draw(ctx, id, palette, x, y, w, h, frac, flip) {
     const ch = Game.Logic.Character.get(id);
-    if (drawPortrait(ctx, Game.Data.Looks[ch.sprite], 'bust', x, y, w, h, flip)) return;
+    if (drawPortrait(ctx, Game.Data.Looks[ch.sprite], 'bust', x, y, w, h, flip, palette)) return;
     const img = sprite(ch, palette);
     if (!img) return;
     if (img.face) {                                         // 顔の位置があるシート絵:頭から腰までを切り出して、箱いっぱいに描く
@@ -128,9 +137,11 @@
   Game.Render.Portrait = {
     preload: preload,
     // 上半身:専用の立ち絵があればそれを、なければ対戦中の絵を、専用の立ち絵(NAKAGAWA)と同じ頭の大きさ・位置に合わせて描く
+    //   flip = true で、画面の左を向くように描く(false = 右向き。対戦中の絵は右向き)。元の絵が左向きの立ち絵(portrait.faces = -1)は、
+    //   向きを逆にして描くので、呼ぶ側は「向きたい方」だけを渡せばよい
     bust: function (ctx, id, palette, x, y, w, h, flip) {
       const ch = Game.Logic.Character.get(id), look = Game.Data.Looks[ch.sprite];
-      if (drawPortrait(ctx, look, 'bust', x, y, w, h, flip)) return;
+      if (drawPortrait(ctx, look, 'bust', x, y, w, h, !!flip !== !!(look && look.portrait && look.portrait.faces === -1), palette)) return;
       const ref = bustRef(w, h), img = ref && sprite(ch, palette);
       if (!ref || !img) { draw(ctx, id, palette, x, y, w, h, 0.62, flip); return; }
       const hs = spriteHead(ch, img);
@@ -141,12 +152,12 @@
       const ch = Game.Logic.Character.get(id), look = Game.Data.Looks[ch.sprite];
       const T = Game.Config.display.thumb || {};
       const dest = { H: h * (T.headFrac || 0.46), cx: w / 2, cy: h * (T.centerY !== undefined ? T.centerY : 0.4) };
-      const pt = look && look.portrait, pimg = pt && images.get(pt.image);
+      const pt = look && look.portrait, pimg = imageOf(pt, palette);
       if (pimg && pt.head) {                                         // 専用の立ち絵:画像のドットで指定した頭の位置
         headCrop(ctx, pimg, pt.head[0], pt.head[1], pt.head[2], x, y, w, h, true, dest, false);
         return;
       }
-      if (drawPortrait(ctx, look, 'face', x, y, w, h, false)) return;
+      if (drawPortrait(ctx, look, 'face', x, y, w, h, false, palette)) return;
       const img = sprite(ch, palette);
       if (!img) return;
       const hs = spriteHead(ch, img);

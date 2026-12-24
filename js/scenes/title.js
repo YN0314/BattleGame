@@ -58,8 +58,9 @@
       pair.forEach(function (id, i) {
         const lk = C.get(id).sprite;
         for (let f = 0; f < n; f++) {
-          out.push([f, i, lk]);
-          if (n > 1) for (let k = 1; k < Q; k++) out.push([f + k / Q, i, lk]);
+          const pal = C.paletteFor(pair, i);
+          out.push([f, pal, lk]);
+          if (n > 1) for (let k = 1; k < Q; k++) out.push([f + k / Q, pal, lk]);
         }
       });
       return out;
@@ -70,9 +71,10 @@
     setFighters: function (c0, c1) {
       const F = Game.Logic.Fighter;
       const W = Game.Config.display.width;
+      const CH = Game.Logic.Character;
       this.fighters = [
-        new F({ index: 0, x: W * 0.22, facing: 1, palette: 0, character: c0 }),
-        new F({ index: 1, x: W * 0.78, facing: -1, palette: 1, character: c1 })
+        new F({ index: 0, x: W * 0.22, facing: 1, palette: CH.paletteFor([c0, c1], 0), character: c0 }),
+        new F({ index: 1, x: W * 0.78, facing: -1, palette: CH.paletteFor([c0, c1], 1), character: c1 })
       ];
     },
 
