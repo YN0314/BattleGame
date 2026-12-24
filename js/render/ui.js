@@ -345,6 +345,15 @@
       if (two.length) Font.draw(ctx, 'L/H  ' + two.join('  '), 286, 172, 1, '#ffe56a', 'center', null);
     }
     Font.draw(ctx, 'UP DOWN: MOVE   LEFT RIGHT: PLAYER   ENTER: RESUME', D.width / 2, 192, 1, '#9fb0e8', 'center', '#05050a');
+    Font.draw(ctx, 'KICK: BACK TO TITLE', D.width / 2, 203, 1, '#7a86b8', 'center', '#05050a');
+    if (scene.pauseConfirm) {                                   // タイトルへ戻る確認(パンチ = はい / キック・ENTER = いいえ)
+      const bw = 200, bh = 58, bx = (D.width - bw) / 2, by = 76;
+      ctx.fillStyle = 'rgba(5,5,14,0.9)'; ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#ffe56a'; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+      Font.draw(ctx, 'BACK TO TITLE?', D.width / 2, by + 9, 2, '#ffffff', 'center', '#7a1c10');
+      Font.draw(ctx, 'THIS MATCH WILL END', D.width / 2, by + 28, 1, '#c8d0f0', 'center', null);
+      Font.draw(ctx, 'PUNCH: YES    KICK / ENTER: NO', D.width / 2, by + 42, 1, '#ffe56a', 'center', null);
+    }
   }
 
   function draw(ctx, scene) {

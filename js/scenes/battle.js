@@ -45,6 +45,7 @@
       this.fighters = [];                       // 前の試合のゲージを引き継がないように空にする
       this.ai = this.params.mode === 'cpu' ? Game.Logic.AI.create(this.params.level) : null;
       this.paused = false;
+      this.pauseConfirm = false;                // ポーズ中に「タイトルへ戻る?」の確認を出しているか
       this.train = this.params.mode === 'train';      // 技の確認(相手は動かず、体力もゲージも減らない)
       this.demoQueue = [];
       this.demoName = null;
@@ -295,11 +296,21 @@
     },
 
     // KO演出が終わったあと:試合が決まっていれば結果へ、そうでなければ次のラウンドへ
+    // 試合の勝ち負けを戦績に足す(プレイヤーごと。選択画面の P1・P2 のパネルの上の星)。引き分けは数えない。
+    //   1人用は P1 だけ(勝てば勝ち、CPU に負ければ負け。CPU は数えない)。2人用は、勝った側に勝ち・負けた側に負け。トレーニングは数えない
+    recordMatch: function () {
+      const R = Game.Core.Record, w = this.matchWinner, mode = this.params.mode;
+      if (!R || w < 0 || this.train || (mode !== 'cpu' && mode !== '2p')) return;
+      if (mode === 'cpu') { if (w === 0) R.addWin(0); else R.addLose(0); return; }
+      R.addWin(w); R.addLose(1 - w);
+    },
+
     afterRound: function () {
       const need = Game.Config.game.round.winsToTake;
       const a = this.wins[0] >= need, b = this.wins[1] >= need;
       if (a || b) {
         this.matchWinner = (a && b) ? -1 : (a ? 0 : 1);
+        this.recordMatch();
         this.menuIndex = 0;
         if (Game.Config.music.enabled) {
           // 1人用は、1P が勝てば勝ちの曲・負ければ負けの曲。2人用はどちらが勝っても勝ちの曲
@@ -336,7 +347,12 @@
         // ポーズ:Enter(スタート)で止めて、技の一覧とコマンド・動きを見られる。もう一度押すと再開
         const pr0 = In.get(0).pressed, pr1 = In.get(1).pressed;
         if (pr0.start || pr1.start) {
+          if (this.paused && this.pauseConfirm) {          // 「タイトルへ戻る?」の確認中は、スタートで取り消す(再開はしない)
+            this.pauseConfirm = false; Game.Core.Sound.play('back');
+            return;
+          }
           this.paused = !this.paused;
+          this.pauseConfirm = false;
           this.pauseSide = 0; this.pauseIdx = 0; this.pauseT = 0;
           Game.Core.Sound.play(this.paused ? 'ok' : 'back');
           Game.Core.Music.duck(this.paused ? 0.35 : 1, 0.15);
@@ -389,10 +405,23 @@
       Game.Render.UI.update(f);
     },
 
-    // ポーズ中の操作:←→でプレイヤー切り替え、↑↓で技を選ぶ
+    // ポーズ中の操作:←→でプレイヤー切り替え、↑↓で技を選ぶ、キックでタイトルへ戻る(確認つき。2026-12-24、設計書 11b.101)
     updatePause: function () {
       const In = Game.Core.Input;
       this.pauseT++;
+      const p0 = In.get(0).pressed, p1 = In.get(1).pressed;
+      if (this.pauseConfirm) {                          // 確認中:パンチ = タイトルへ / キック・スタート = やめる(スタートは上で処理)
+        if (p0.punch || p1.punch) {
+          Game.Core.Sound.play('ok');
+          this.paused = false; this.pauseConfirm = false;
+          Game.Core.Music.duck(1, 0.15);
+          Game.Core.SceneManager.go('title');
+        } else if (p0.kick || p1.kick) {
+          this.pauseConfirm = false; Game.Core.Sound.play('back');
+        }
+        return;
+      }
+      if (p0.kick || p1.kick) { this.pauseConfirm = true; Game.Core.Sound.play('ok'); return; }
       [0, 1].forEach(function (i) {
         const p = In.get(i).pressed;
         const n = Battle.moveList(Battle.pauseSide).length;

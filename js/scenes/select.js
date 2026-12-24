@@ -12,6 +12,34 @@
   const CELL = { w: 26, h: 36, gx: 29, gy: 40, x0: 121, y0: 108 };
   const RANDOM_FRAMES = 24;                                        // RANDOM を決めてから、キャラが決まるまでのコマ数
   const COLORS = ['#ff4a3a', '#4a8aff'];
+  // 戦績の星(Game.Core.Record の、プレイヤーごとの勝ち数)。P1・P2 のパネルのすぐ上に、10個ごとに上の段へ折り返して並べる。
+  //   置き場所は 3 段(30個)まで。それより多いときは「★ x 数」の数字で出す(2026-12-24、設計書 11b.102)
+  const STAR = { perRow: 10, rows: 3, pitchY: 9, r: 4.2, gap: 3, color: '#ffd23a', edge: '#8a5a12' };
+  function starPath(ctx, cx, cy, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 === 0 ? r : r * 0.45;
+      const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+  // パネルの左上 (x, top)・幅 w。top のすぐ上から、星を並べる(いちばん下の段がパネルにいちばん近い)
+  function drawStars(ctx, n, x, top, w, Font) {
+    if (n <= 0) return;
+    const pitchX = w / STAR.perRow, base = top - STAR.gap - STAR.r;
+    if (n > STAR.rows * STAR.perRow) {                             // 置き場所に収まらない:★ x 数
+      ctx.fillStyle = STAR.color; starPath(ctx, x + 6, base - 3, 5.5); ctx.fill();
+      Font.draw(ctx, 'X' + n, x + 15, base - 9, 2, STAR.color, 'left', '#05050a');
+      return;
+    }
+    ctx.lineWidth = 0.6; ctx.strokeStyle = STAR.edge; ctx.fillStyle = STAR.color;
+    for (let i = 0; i < n; i++) {
+      const col = i % STAR.perRow, row = Math.floor(i / STAR.perRow);
+      starPath(ctx, x + pitchX * (col + 0.5), base - row * STAR.pitchY, STAR.r);
+      ctx.fill(); ctx.stroke();
+    }
+  }
 
   const Select = {
     view: 'select',
@@ -214,18 +242,18 @@
         const x = p === 0 ? 6 : W - 6 - 112, y = 36, w = 112, h = 144;
         const col = COLORS[p];
         const hidden = !self.twoPlayers() && p === 1 && self.roll === 0 && !self.locked[1];       // CPUは未決定
+        // 戦績:パネルの上に、そのプレイヤーの勝ち数ぶんの星。P2 は、2人用(VS BATTLE)のときだけ(1人用の右は CPU、トレーニングは DUMMY)
+        if (Game.Core.Record && (p === 0 || self.params.mode === '2p')) drawStars(ctx, Game.Core.Record.wins(p), x, y, w, Font);
         ctx.fillStyle = 'rgba(5,6,15,0.78)'; ctx.fillRect(x, y, w, h + 28);
         ctx.fillStyle = col; ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y + h + 26, w, 2);
         if (!hidden && self.cursor[p] >= ids.length) {                 // RANDOM を見ているとき
           Font.draw(ctx, '?', x + w / 2, y + 60, 8, '#ffe56a', 'center', '#7a1c10');
-          Font.draw(ctx, 'RANDOM', x + w / 2, y + h + 4, 2, '#ffffff', 'center', '#05050a');
-          Font.draw(ctx, 'ANYONE', x + w / 2, y + h + 18, 1, '#9fb0e8', 'center', '#05050a');
+          Font.draw(ctx, 'RANDOM', x + w / 2, y + h + 7, 2, '#ffffff', 'center', '#05050a');
         } else if (!hidden) {
           const id = ids[self.cursor[p]];
           P.bust(ctx, id, Game.Logic.Character.paletteFor([ids[self.cursor[0]], ids[self.cursor[1]]], p), x + 4, y + 8, w - 8, h - 8, p === 1);   // 同じキャラを選んだら、2P側は2P色
           const ch = Game.Config.characters[id];
-          Font.draw(ctx, ch.name, x + w / 2, y + h + 4, 2, '#ffffff', 'center', '#05050a');
-          Font.draw(ctx, ch.tag || '', x + w / 2, y + h + 18, 1, '#9fb0e8', 'center', '#05050a');
+          Font.draw(ctx, ch.name, x + w / 2, y + h + 7, 2, '#ffffff', 'center', '#05050a');      // 名前だけ(下の小さな文字 = tag は出さない。2026-12-24)
         } else {
           Font.draw(ctx, '?', x + w / 2, y + 60, 8, '#3a4270', 'center', '#05050a');
         }
