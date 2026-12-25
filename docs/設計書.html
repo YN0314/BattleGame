@@ -1713,6 +1713,19 @@ pre code { padding:0; background:none; }
 <li>確認: キャラ・RANDOM のパネルを撮って、名前だけが帯の中央に出ること。エラーなし。</li>
 <li>変更前の控え: <code>Claude outputs/before_select_subname/</code>。</li>
 </ul>
+<h3 id="11b104-readme">11b.104 README.md に、アーキテクチャとディレクトリ構成の概略を書いた(2026-12-25)</h3>
+<ul>
+<li>要望: 「README へ構成説明の内容の概略をまとめて記載頼む。アーキ・ディレクトリ構成で OK」。これまでの <code>README.md</code> は見出し1行(<code># BattleGame</code>)だけだった。</li>
+<li>書いた内容(構成説明の資料 <code>Claude outputs/BraveFighters_構成説明.pptx</code> の第1・2章の要約): 1. アーキテクチャ = 6つの層と名前空間、実際のコードで数えた層どうしの参照(例外は <code>core/fullscreen.js</code> → <code>render/renderer.js</code> の1か所)、59本の読み込み順と起動の手順(読み込み順が効く3か所)、固定60Hzのループとシーンの約束、対戦の1コマと描画の順。2. ディレクトリ構成 = ルートの各フォルダ(ゲームが読む5つと制作用、git 管理の有無)、<code>js/</code> のフォルダごとの本数・行数・主なファイル、<code>assets/</code> の素材の種類と数、拡張するときに触る場所。</li>
+<li>数は 2026-12-25 時点で数え直した(約1.1万行・48ファイル・<code>&lt;script&gt;</code> 59本)。ファイルを足したり消したりしたら、README の表も直すこと。</li>
+<li>変更前の控え: <code>Claude outputs/before_readme/</code>。</li>
+</ul>
+<h3 id="11b105-readme-git">11b.105 README.md から、git で管理していないものの記述を外した(2026-12-25)</h3>
+<ul>
+<li>要望: 「git 資産外の情報は除外して」(11b.104 の README に対して)。<code>.gitignore</code> で除外しているのは <code>Claude outputs</code>・<code>docs/others</code>・<code>photo</code>。</li>
+<li>外したもの: 冒頭の構成説明の資料(<code>Claude outputs</code> の PowerPoint)への案内(設計書への案内だけ残した)。ルートの表の <code>photo/</code>・<code>Claude outputs/</code> の行と、git 管理の列。<code>docs/</code> の説明の『ほかのメンバーの成果物』(<code>docs/others</code>)。</li>
+<li>変更前の控え: <code>Claude outputs/before_readme/README.after_1st.md</code>。</li>
+</ul>
 </main>
 <script>
 document.querySelectorAll('table').forEach(t => {
